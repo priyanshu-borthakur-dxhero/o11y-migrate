@@ -1,0 +1,97 @@
+{
+  "_status": "auto",
+  "pages": [
+    {
+      "_status": "auto",
+      "title": "Golden variables",
+      "layout_type": "ordered",
+      "tags": [
+        "team:migration-test"
+      ],
+      "template_variables": [
+        {
+          "name": "app",
+          "prefix": "service",
+          "defaults": [
+            "api-gateway"
+          ]
+        },
+        {
+          "name": "host",
+          "prefix": "host",
+          "defaults": [
+            "web-1"
+          ],
+          "available_values": [
+            "web-1",
+            "web-2"
+          ]
+        }
+      ],
+      "widgets": [
+        {
+          "_status": "auto",
+          "definition": {
+            "type": "timeseries",
+            "requests": [
+              {
+                "response_format": "timeseries",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "sum:trace.servlet.request{$app} by {service}"
+                  },
+                  {
+                    "data_source": "metrics",
+                    "name": "query2",
+                    "query": "sum:trace.servlet.request.hits{$app} by {service}.as_count()"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "(query1 / query2)"
+                  }
+                ]
+              }
+            ]
+          },
+          "layout": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 3
+          }
+        },
+        {
+          "_status": "auto",
+          "definition": {
+            "type": "timeseries",
+            "requests": [
+              {
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "avg:system.cpu.idle{$host}"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "(100 - query1)"
+                  }
+                ]
+              }
+            ]
+          },
+          "layout": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 3
+          }
+        }
+      ]
+    }
+  ]
+}

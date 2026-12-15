@@ -1,0 +1,15 @@
+{
+  "id": "5003",
+  "policyId": "100",
+  "name": "host CPU high",
+  "enabled": true,
+  "type": "STATIC",
+  "nrql": "SELECT average(cpuPercent) FROM SystemSample WHERE hostname LIKE '%localhost%' FACET hostname",
+  "terms": [
+    {"priority": "CRITICAL", "operator": "ABOVE", "value": 90, "thresholdDuration": 300, "thresholdOccurrences": "ALL"},
+    {"priority": "WARNING", "operator": "ABOVE", "value": 80, "thresholdDuration": 300, "thresholdOccurrences": "ALL"}
+  ],
+  "aggregationWindow": 60,
+  "aggregationMethod": "EVENT_FLOW",
+  "aggregationDelay": 120
+}

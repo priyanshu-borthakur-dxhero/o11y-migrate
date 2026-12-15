@@ -1,0 +1,19 @@
+{
+  "id": "g-timeseries_facet",
+  "title": "Throughput by service",
+  "visualization": "viz.line",
+  "layout": {
+    "column": 1,
+    "row": 1,
+    "width": 6,
+    "height": 3
+  },
+  "queries": [
+    {
+      "accountIds": [
+        1
+      ],
+      "nrql": "SELECT count(*) FROM Transaction WHERE appName IN ('api-gateway', 'order-service') FACET appName TIMESERIES 5 minutes SINCE 3 hours ago"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "g-percentile_table",
+  "title": "Latency percentiles by service (s)",
+  "visualization": "viz.table",
+  "layout": {
+    "column": 1,
+    "row": 1,
+    "width": 12,
+    "height": 3
+  },
+  "queries": [
+    {
+      "accountIds": [
+        1
+      ],
+      "nrql": "SELECT percentile(duration, 50, 95, 99) FROM Transaction WHERE appName IN ('api-gateway', 'order-service') FACET appName SINCE 1 hour ago"
+    }
+  ]
+}

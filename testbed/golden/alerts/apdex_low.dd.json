@@ -1,0 +1,12 @@
+{
+  "_status": "auto_warn",
+  "_reasons_contain": ["apdex T=0.5s"],
+  "name": "order-service Apdex low",
+  "type": "query alert",
+  "query": "max(last_5m):avg:trace.servlet.request.apdex{service:order-service}.rollup(avg, 60) < 0.7",
+  "options": {
+    "thresholds": {"critical": 0.7, "warning": 0.85},
+    "notify_no_data": false,
+    "evaluation_delay": 120
+  }
+}

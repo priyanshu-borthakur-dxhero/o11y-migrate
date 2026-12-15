@@ -1,0 +1,42 @@
+{
+  "_status": "auto_warn",
+  "_reasons_contain": [
+    "toplist"
+  ],
+  "type": "toplist",
+  "requests": [
+    {
+      "response_format": "scalar",
+      "queries": [
+        {
+          "data_source": "metrics",
+          "name": "query1",
+          "aggregator": "sum",
+          "query": "sum:trace.servlet.request.errors{service IN (api-gateway,order-service)} by {service}.as_count()"
+        },
+        {
+          "data_source": "metrics",
+          "name": "query2",
+          "aggregator": "sum",
+          "query": "sum:trace.servlet.request.hits{service IN (api-gateway,order-service)} by {service}.as_count()"
+        }
+      ],
+      "formulas": [
+        {
+          "formula": "(query1 / query2 * 100)",
+          "alias": "Error %"
+        }
+      ],
+      "sort": {
+        "count": 10,
+        "order_by": [
+          {
+            "type": "formula",
+            "index": 0,
+            "order": "desc"
+          }
+        ]
+      }
+    }
+  ]
+}

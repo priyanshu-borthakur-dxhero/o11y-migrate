@@ -1,0 +1,494 @@
+{
+  "guid": "NR-BROWSER-1",
+  "name": "[migrate-test] Browser - Storefront Web",
+  "description": "Page views, load times, JS errors and AJAX calls for ${local.browser_app}.",
+  "pages": [
+    {
+      "guid": "NR-BROWSER-1-p1",
+      "name": "Page Performance",
+      "description": "",
+      "widgets": [
+        {
+          "id": "NR-BROWSER-1-p1-w1",
+          "title": "Page views",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) FROM PageView WHERE appName = 'storefront-web' SINCE 1 hour ago COMPARE WITH 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) FROM PageView WHERE appName = 'storefront-web' SINCE 1 hour ago COMPARE WITH 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-BROWSER-1-p1-w2",
+          "title": "Avg page load (s)",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 4,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(duration) FROM PageView WHERE appName = 'storefront-web' SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT average(duration) FROM PageView WHERE appName = 'storefront-web' SINCE 1 hour ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 4
+              },
+              {
+                "alertSeverity": "WARNING",
+                "value": 2.5
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-BROWSER-1-p1-w3",
+          "title": "JS errors",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) FROM JavaScriptError WHERE appName = 'storefront-web' SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) FROM JavaScriptError WHERE appName = 'storefront-web' SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-BROWSER-1-p1-w4",
+          "title": "Unique sessions",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 10,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT uniqueCount(session) FROM PageView WHERE appName = 'storefront-web' SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT uniqueCount(session) FROM PageView WHERE appName = 'storefront-web' SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-BROWSER-1-p1-w5",
+          "title": "Page load percentiles (s)",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT percentile(duration, 50, 75, 95) FROM PageView WHERE appName = 'storefront-web' TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT percentile(duration, 50, 75, 95) FROM PageView WHERE appName = 'storefront-web' TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-BROWSER-1-p1-w6",
+          "title": "Load time breakdown (s)",
+          "visualization": "viz.stacked-bar",
+          "layout": {
+            "column": 7,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(backendDuration) AS 'Backend', average(networkDuration) AS 'Network', average(domProcessingDuration) AS 'DOM processing', average(pageRenderingDuration) AS 'Rendering' FROM PageView WHERE appName = 'storefront-web' TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT average(backendDuration) AS 'Backend', average(networkDuration) AS 'Network', average(domProcessingDuration) AS 'DOM processing', average(pageRenderingDuration) AS 'Rendering' FROM PageView WHERE appName = 'storefront-web' TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-BROWSER-1-p1-w7",
+          "title": "Slowest pages",
+          "visualization": "viz.table",
+          "layout": {
+            "column": 1,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) AS 'Views', average(duration) AS 'Avg (s)' FROM PageView WHERE appName = 'storefront-web' FACET pageUrl ORDER BY `Avg (s)` DESC LIMIT 15 SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) AS 'Views', average(duration) AS 'Avg (s)' FROM PageView WHERE appName = 'storefront-web' FACET pageUrl ORDER BY `Avg (s)` DESC LIMIT 15 SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-BROWSER-1-p1-w8",
+          "title": "Views by browser",
+          "visualization": "viz.pie",
+          "layout": {
+            "column": 7,
+            "row": 7,
+            "width": 3,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) FROM PageView WHERE appName = 'storefront-web' FACET userAgentName SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) FROM PageView WHERE appName = 'storefront-web' FACET userAgentName SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-BROWSER-1-p1-w9",
+          "title": "Views by device type",
+          "visualization": "viz.pie",
+          "layout": {
+            "column": 10,
+            "row": 7,
+            "width": 3,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) FROM PageView WHERE appName = 'storefront-web' FACET deviceType SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) FROM PageView WHERE appName = 'storefront-web' FACET deviceType SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "guid": "NR-BROWSER-1-p2",
+      "name": "Errors and AJAX",
+      "description": "",
+      "widgets": [
+        {
+          "id": "NR-BROWSER-1-p2-w1",
+          "title": "JavaScript errors over time",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) FROM JavaScriptError WHERE appName = 'storefront-web' TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) FROM JavaScriptError WHERE appName = 'storefront-web' TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-BROWSER-1-p2-w2",
+          "title": "Top JavaScript errors",
+          "visualization": "viz.table",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) AS 'Count', uniqueCount(session) AS 'Sessions' FROM JavaScriptError WHERE appName = 'storefront-web' FACET errorMessage LIMIT 15 SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) AS 'Count', uniqueCount(session) AS 'Sessions' FROM JavaScriptError WHERE appName = 'storefront-web' FACET errorMessage LIMIT 15 SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-BROWSER-1-p2-w3",
+          "title": "AJAX response time (s)",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(duration) FROM AjaxRequest WHERE appName = 'storefront-web' FACET requestUrl LIMIT 5 TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT average(duration) FROM AjaxRequest WHERE appName = 'storefront-web' FACET requestUrl LIMIT 5 TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-BROWSER-1-p2-w4",
+          "title": "AJAX failure rate (%)",
+          "visualization": "viz.area",
+          "layout": {
+            "column": 7,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT percentage(count(*), WHERE httpResponseCode >= 400) FROM AjaxRequest WHERE appName = 'storefront-web' TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT percentage(count(*), WHERE httpResponseCode >= 400) FROM AjaxRequest WHERE appName = 'storefront-web' TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-BROWSER-1-p2-w5",
+          "title": "Slowest AJAX endpoints",
+          "visualization": "viz.table",
+          "layout": {
+            "column": 1,
+            "row": 7,
+            "width": 12,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) AS 'Calls', average(duration) AS 'Avg (s)', percentile(duration, 95) AS 'p95 (s)' FROM AjaxRequest WHERE appName = 'storefront-web' FACET requestUrl, httpMethod ORDER BY `p95 (s)` DESC LIMIT 15 SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) AS 'Calls', average(duration) AS 'Avg (s)', percentile(duration, 95) AS 'p95 (s)' FROM AjaxRequest WHERE appName = 'storefront-web' FACET requestUrl, httpMethod ORDER BY `p95 (s)` DESC LIMIT 15 SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

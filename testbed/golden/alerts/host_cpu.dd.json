@@ -1,0 +1,11 @@
+{
+  "_status": "auto",
+  "name": "host CPU high",
+  "type": "query alert",
+  "query": "min(last_5m):100 - avg:system.cpu.idle{host:*localhost*} by {host}.rollup(avg, 60) > 90",
+  "options": {
+    "thresholds": {"critical": 90, "warning": 80},
+    "notify_no_data": false,
+    "evaluation_delay": 120
+  }
+}

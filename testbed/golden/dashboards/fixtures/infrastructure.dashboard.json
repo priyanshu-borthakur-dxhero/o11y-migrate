@@ -1,0 +1,366 @@
+{
+  "guid": "NR-INFRA-1",
+  "name": "[migrate-test] Infrastructure - Storefront Hosts",
+  "description": "CPU, memory, load and disk for the hosts running the storefront.",
+  "pages": [
+    {
+      "guid": "NR-INFRA-1-p1",
+      "name": "Hosts",
+      "description": "",
+      "widgets": [
+        {
+          "id": "NR-INFRA-1-p1-w1",
+          "title": "Avg CPU %",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(cpuPercent) FROM SystemSample WHERE hostname LIKE '%localhost%' SINCE 30 minutes ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT average(cpuPercent) FROM SystemSample WHERE hostname LIKE '%localhost%' SINCE 30 minutes ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 90
+              },
+              {
+                "alertSeverity": "WARNING",
+                "value": 75
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-INFRA-1-p1-w2",
+          "title": "Avg memory used %",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 4,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(memoryUsedPercent) FROM SystemSample WHERE hostname LIKE '%localhost%' SINCE 30 minutes ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT average(memoryUsedPercent) FROM SystemSample WHERE hostname LIKE '%localhost%' SINCE 30 minutes ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 90
+              },
+              {
+                "alertSeverity": "WARNING",
+                "value": 80
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-INFRA-1-p1-w3",
+          "title": "Load average (1m)",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(loadAverageOneMinute) FROM SystemSample WHERE hostname LIKE '%localhost%' SINCE 30 minutes ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT average(loadAverageOneMinute) FROM SystemSample WHERE hostname LIKE '%localhost%' SINCE 30 minutes ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-INFRA-1-p1-w4",
+          "title": "Hosts reporting",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 10,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT uniqueCount(hostname) FROM SystemSample WHERE hostname LIKE '%localhost%' SINCE 30 minutes ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT uniqueCount(hostname) FROM SystemSample WHERE hostname LIKE '%localhost%' SINCE 30 minutes ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-INFRA-1-p1-w5",
+          "title": "CPU % by host",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(cpuPercent) FROM SystemSample WHERE hostname LIKE '%localhost%' FACET hostname TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT average(cpuPercent) FROM SystemSample WHERE hostname LIKE '%localhost%' FACET hostname TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-INFRA-1-p1-w6",
+          "title": "Memory used % by host",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 7,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(memoryUsedPercent) FROM SystemSample WHERE hostname LIKE '%localhost%' FACET hostname TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT average(memoryUsedPercent) FROM SystemSample WHERE hostname LIKE '%localhost%' FACET hostname TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-INFRA-1-p1-w7",
+          "title": "Network throughput (bytes/s)",
+          "visualization": "viz.area",
+          "layout": {
+            "column": 1,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(receiveBytesPerSecond) AS 'rx', average(transmitBytesPerSecond) AS 'tx' FROM NetworkSample WHERE hostname LIKE '%localhost%' TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT average(receiveBytesPerSecond) AS 'rx', average(transmitBytesPerSecond) AS 'tx' FROM NetworkSample WHERE hostname LIKE '%localhost%' TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-INFRA-1-p1-w8",
+          "title": "Root disk used % by host",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 7,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(diskUsedPercent) AS 'root disk used %' FROM SystemSample WHERE hostname LIKE '%localhost%' FACET hostname TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT average(diskUsedPercent) AS 'root disk used %' FROM SystemSample WHERE hostname LIKE '%localhost%' FACET hostname TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-INFRA-1-p1-w9",
+          "title": "Disk used % by mount point",
+          "visualization": "viz.bar",
+          "layout": {
+            "column": 1,
+            "row": 10,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT latest(diskUsedPercent) FROM StorageSample WHERE hostname LIKE '%localhost%' FACET hostname, mountPoint LIMIT 20 SINCE 30 minutes ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT latest(diskUsedPercent) FROM StorageSample WHERE hostname LIKE '%localhost%' FACET hostname, mountPoint LIMIT 20 SINCE 30 minutes ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-INFRA-1-p1-w10",
+          "title": "Disk free space",
+          "visualization": "viz.table",
+          "layout": {
+            "column": 7,
+            "row": 10,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT latest(diskFreeBytes) / 1e9 AS 'Free GB', latest(diskUsedPercent) AS 'Used %' FROM StorageSample WHERE hostname LIKE '%localhost%' FACET hostname, mountPoint LIMIT 20 SINCE 30 minutes ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT latest(diskFreeBytes) / 1e9 AS 'Free GB', latest(diskUsedPercent) AS 'Used %' FROM StorageSample WHERE hostname LIKE '%localhost%' FACET hostname, mountPoint LIMIT 20 SINCE 30 minutes ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

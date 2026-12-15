@@ -1,0 +1,39 @@
+{
+  "_status": "auto",
+  "type": "query_value",
+  "requests": [
+    {
+      "response_format": "scalar",
+      "queries": [
+        {
+          "data_source": "metrics",
+          "name": "query1",
+          "aggregator": "avg",
+          "query": "avg:system.cpu.idle{host:*localhost*}"
+        }
+      ],
+      "formulas": [
+        {
+          "formula": "(100 - query1)"
+        }
+      ],
+      "conditional_formats": [
+        {
+          "comparator": ">=",
+          "value": 90,
+          "palette": "white_on_red"
+        },
+        {
+          "comparator": ">=",
+          "value": 75,
+          "palette": "white_on_yellow"
+        },
+        {
+          "comparator": "<",
+          "value": 75,
+          "palette": "white_on_green"
+        }
+      ]
+    }
+  ]
+}

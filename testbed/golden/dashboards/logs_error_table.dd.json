@@ -1,0 +1,37 @@
+{
+  "_status": "auto",
+  "type": "query_table",
+  "requests": [
+    {
+      "response_format": "scalar",
+      "queries": [
+        {
+          "data_source": "logs",
+          "name": "query1",
+          "compute": {
+            "aggregation": "count"
+          },
+          "group_by": [
+            {
+              "facet": "service",
+              "limit": 20
+            },
+            {
+              "facet": "message",
+              "limit": 20
+            }
+          ],
+          "search": {
+            "query": "service:(api-gateway OR order-service) status:error"
+          }
+        }
+      ],
+      "formulas": [
+        {
+          "formula": "query1",
+          "alias": "Count"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "_status": "auto_warn",
+  "name": "pricing-service error rate",
+  "type": "query alert",
+  "query": "min(last_5m):sum:trace.servlet.request.errors{service:pricing-service}.rollup(sum, 60) / sum:trace.servlet.request.hits{service:pricing-service}.rollup(sum, 60) * 100 > 2",
+  "options": {
+    "thresholds": {"critical": 2, "warning": 1},
+    "notify_no_data": false,
+    "evaluation_delay": 120
+  }
+}

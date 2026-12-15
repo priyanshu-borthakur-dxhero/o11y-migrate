@@ -1,0 +1,18 @@
+{
+  "_status": "auto",
+  "type": "distribution",
+  "requests": [
+    {
+      "request_type": "histogram",
+      "query": {
+        "data_source": "metrics",
+        "name": "query1",
+        "query": "avg:trace.servlet.request{service:order-service}"
+      }
+    }
+  ],
+  "xaxis": {
+    "max": "10",
+    "num_buckets": 20
+  }
+}

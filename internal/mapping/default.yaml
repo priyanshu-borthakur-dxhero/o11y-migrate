@@ -1,0 +1,249 @@
+# Default New Relic -> Datadog mapping catalog for o11y-migrate.
+#
+# This file is DATA: extend or override it (see mapping.Load / LoadWithOverride)
+# without touching Go code. A user override file is merged on top of this one
+# key by key (maps merge, scalars and lists replace), so an override only needs
+# to list what differs. The file is decoded strictly: unknown keys are errors.
+#
+# ASSUMPTIONS (review with the customer / against the live Datadog org):
+#   * APM trace metrics follow Datadog's naming: trace.<operation>.hits,
+#     trace.<operation>.errors, trace.<operation>.apdex and the distribution
+#     metric trace.<operation> (duration in SECONDS, supports avg/min/max/sum and
+#     the percentile aggregators p50/p75/p90/p95/p99). <operation> is the span
+#     operation name of the service's entry span; for Java servlet containers
+#     that is usually "servlet.request", but Spring/Netty/OTel instrumented apps
+#     can report http.server.request, web.request, etc. Set it per service
+#     under apm.services. The legacy gauge trace.<op>.duration is NOT used
+#     (not present on current Datadog orgs).
+#   * NR Transaction.duration is in seconds, same as Datadog trace metrics, so
+#     no unit conversion is needed. RUM durations are in NANOSECONDS in Datadog,
+#     hence the 1e9 multiplier on RUM duration attributes.
+#   * NR appName == Datadog service tag (the testbed keeps service names the
+#     same in both copies of the storefront).
+#   * Host metrics come from the Datadog Agent system check. NR cpuPercent is
+#     100 - system.cpu.idle; NR diskUsedPercent (0-100) is system.disk.in_use
+#     (a 0-1 fraction); NR hostname is the host tag; NR mountPoint is the device
+#     tag (on Windows that is "C:" style, on Linux the mount device).
+#   * Log status values are Datadog's normalized levels. A NR FATAL line is
+#     mapped by Datadog's status remapper to "emergency" ("f*" -> emergency),
+#     but many pipelines map it to "critical", so both are listed.
+
+version: 1
+
+defaults:
+  team: migration-test
+  # Sparse metrics (counts) skip evaluations when require_full_window is true,
+  # so default to false. Datadog recommends false for sparse metrics.
+  require_full_window: false
+  include_tags: true
+  # 0 = do not re-notify. NR violation_time_limit_seconds has no model field.
+  renotify_interval: 0
+  logs_index: "*"
+  # Percentile rollups available on log/RUM monitors (rollup("pc95", "@x")).
+  search_percentiles: [75, 90, 95, 98, 99]
+  # NR BASELINE condition -> Datadog anomalies(). Algorithm "basic" needs no
+  # seasonality; use "agile" (with seasonality) once the metric has history.
+  anomaly:
+    algorithm: basic
+    eval_window: last_4h
+    default_bounds: 3
+    count_default_zero: true
+  # Evaluation windows Datadog metric monitors accept (minutes). Anything else
+  # is rounded up to the next value and a note is added.
+  allowed_window_minutes: [1, 5, 10, 15, 30, 60, 120, 240, 1440, 2880, 10080]
+
+apm:
+  default_operation: servlet.request
+  # Percentiles available as aggregators on the trace distribution metrics.
+  percentiles: [50, 75, 90, 95, 99]
+  # Per-service operation name (the <operation> in trace.<operation>.hits).
+  # Keys are the service tag value (NR appName).
+  services:
+    api-gateway: {operation: servlet.request}
+    order-service: {operation: servlet.request}
+    inventory-service: {operation: servlet.request}
+    pricing-service: {operation: servlet.request}
+    notification-service: {operation: servlet.request}
+
+events:
+  Transaction:
+    kind: apm
+    description: APM web transactions -> Datadog APM trace metrics
+    count_metric: "trace.{op}.hits"
+    errors_metric: "trace.{op}.errors"
+    apdex_metric: "trace.{op}.apdex"
+    error_attribute: error
+    duration_attribute: duration
+    ddsql: {function: dd.spans, filter: ""}
+    attributes:
+      appName: {tag: service, ddsql: service}
+      "entity.name": {tag: service, ddsql: service}
+      host: {tag: host, ddsql: host}
+      hostname: {tag: host, ddsql: host}
+      name: {tag: resource_name, ddsql: resource_name}
+      duration: {metric: "trace.{op}", unit: seconds, ddsql: '@duration'}
+      error: {ddsql: '@error'}
+      "http.statusCode": {tag: http.status_code, ddsql: '@http.status_code'}
+
+  TransactionError:
+    kind: apm
+    extends: Transaction
+    description: Errored transactions; count(*) is the errors metric
+    errors_only: true
+    ddsql: {function: dd.spans, filter: "status:error"}
+
+  Span:
+    kind: apm
+    extends: Transaction
+    description: Spans (entry-span view only; child spans have their own operations)
+
+  # Not a New Relic event type: the translator rewrites the external-service
+  # metric and FROM Span WHERE span.kind = 'client' to this event. Outbound HTTP
+  # client spans are named http.request by dd-java-agent, so the trace metrics
+  # are trace.http.request.* whatever the service's entry operation is.
+  HttpClientCall:
+    kind: apm
+    extends: Transaction
+    description: Outbound HTTP client calls -> trace.http.request.* trace metrics
+    operation: http.request
+    attributes:
+      # peer.service is the tag the tracer sets on client spans (the called
+      # service); for inferred services it takes precedence over peer.hostname,
+      # which is empty on trace.http.request.*.
+      "external.host": {tag: peer.service, ddsql: peer.service}
+
+  SystemSample:
+    kind: infra
+    description: NR infrastructure host sample -> Datadog Agent system metrics
+    # count(*) on a sample table == "is the host reporting": use the Agent heartbeat.
+    heartbeat_metric: datadog.agent.running
+    attributes:
+      hostname: {tag: host}
+      fullHostname: {tag: host}
+      cpuPercent: {metric: system.cpu.idle, expr: "100 - {m}"}
+      memoryUsedPercent: {metric: system.mem.pct_usable, expr: "100 - {m} * 100"}
+      loadAverageOneMinute: {metric: system.load.1}
+      # Root-disk usage on the host sample (dashboards); the Agent reports a 0-1 fraction.
+      diskUsedPercent: {metric: system.disk.in_use, divide: 100}
+
+  NetworkSample:
+    kind: infra
+    description: NR infrastructure network sample -> system.net.* (bytes per second, summed by the Agent per interface)
+    heartbeat_metric: datadog.agent.running
+    attributes:
+      hostname: {tag: host}
+      fullHostname: {tag: host}
+      receiveBytesPerSecond: {metric: system.net.bytes_rcvd}
+      transmitBytesPerSecond: {metric: system.net.bytes_sent}
+
+  StorageSample:
+    kind: infra
+    description: NR infrastructure disk sample -> system.disk.*
+    heartbeat_metric: datadog.agent.running
+    attributes:
+      hostname: {tag: host}
+      fullHostname: {tag: host}
+      mountPoint: {tag: device}
+      diskUsedPercent: {metric: system.disk.in_use, divide: 100}
+      diskFreeBytes: {metric: system.disk.free, unit: bytes}
+      diskFreePercent: {metric: system.disk.free, unsupported: "no percent-free metric; use 1 - system.disk.in_use"}
+
+  Log:
+    kind: logs
+    description: NR logs -> Datadog Logs monitor
+    ddsql: {function: dd.logs, filter: ""}
+    attributes:
+      entity.name: {tag: service, ddsql: service}
+      service.name: {tag: service, ddsql: service}
+      hostname: {tag: host, ddsql: host}
+      host: {tag: host, ddsql: host}
+      level:
+        tag: status
+        ddsql: status
+        values:
+          ERROR: [error]
+          WARN: [warn]
+          WARNING: [warn]
+          INFO: [info]
+          DEBUG: [debug]
+          FATAL: [critical, emergency]
+      message: {tag: message, ddsql: message}
+    # To pass unmapped NR log attributes through as Datadog custom facets
+    # ("foo.bar" -> "@foo.bar"), set passthrough_prefix: "@" in an override.
+    passthrough_prefix: ""
+
+  PageView:
+    kind: rum
+    description: Browser page views -> RUM view events
+    query: "@type:view"
+    ddsql: {function: dd.rum, filter: "@type:view"}
+    attributes:
+      appName: {tag: "@application.name", ddsql: "@application.name"}
+      pageUrl: {tag: "@view.url", ddsql: "@view.url"}
+      session: {tag: "@session.id", ddsql: "@session.id"}
+      userAgentName: {tag: "@browser.name", ddsql: "@browser.name"}
+      deviceType: {tag: "@device.type", ddsql: "@device.type"}
+      duration: {metric: "@view.loading_time", multiply: 1000000000, unit: seconds, ddsql: "@view.loading_time"}
+
+  JavaScriptError:
+    kind: rum
+    description: Browser JS errors -> RUM error events
+    query: "@type:error"
+    ddsql: {function: dd.rum, filter: "@type:error"}
+    attributes:
+      appName: {tag: "@application.name", ddsql: "@application.name"}
+      pageUrl: {tag: "@view.url", ddsql: "@view.url"}
+      errorMessage: {tag: "@error.message", ddsql: "@error.message"}
+      session: {tag: "@session.id", ddsql: "@session.id"}
+
+  AjaxRequest:
+    kind: rum
+    description: Browser XHR/fetch calls -> RUM resource events
+    query: "@type:resource @resource.type:(xhr OR fetch)"
+    ddsql: {function: dd.rum, filter: "@type:resource @resource.type:(xhr OR fetch)"}
+    attributes:
+      appName: {tag: "@application.name", ddsql: "@application.name"}
+      requestUrl: {tag: "@resource.url", ddsql: "@resource.url"}
+      httpMethod: {tag: "@resource.method", ddsql: "@resource.method"}
+      httpResponseCode: {tag: "@resource.status_code", ddsql: "@resource.status_code"}
+      duration: {metric: "@resource.duration", multiply: 1000000000, unit: seconds, ddsql: "@resource.duration"}
+
+  BrowserInteraction:
+    kind: rum
+    description: Browser interactions -> RUM action events
+    query: "@type:action"
+    ddsql: {function: dd.rum, filter: "@type:action"}
+    attributes:
+      appName: {tag: "@application.name", ddsql: "@application.name"}
+      category: {tag: "@action.type", ddsql: "@action.type"}
+
+# How each NRQL aggregation function maps. "form" selects the translator:
+#   simple      metric space/time aggregators (apm, infra) or rollup (logs, rum)
+#   percentile  p<N> aggregator on the distribution metric / pc<N> log rollup
+#   rate        count per unit: .as_rate() (per second) with the threshold rescaled
+#   apdex       trace.<op>.apdex gauge (threshold T lives in Datadog service settings)
+#   filter      aggregation restricted by WHERE: moves the condition into the scope
+#   percentage  ratio of a filtered count to the total count, x100
+#   unsupported no standard monitor form; falls through to DDSQL / manual
+aggregations:
+  count:       {form: simple, space: sum, time: sum, additive: true, rollup: count, modifier: as_count, ddsql: "COUNT({x})"}
+  average:     {form: simple, space: avg, time: avg, rollup: avg, ddsql: "AVG({x})"}
+  sum:         {form: simple, space: sum, time: sum, additive: true, rollup: sum, ddsql: "SUM({x})"}
+  max:         {form: simple, space: max, time: max, rollup: max, ddsql: "MAX({x})"}
+  min:         {form: simple, space: min, time: min, rollup: min, ddsql: "MIN({x})"}
+  median:      {form: percentile, percentile: 50, ddsql: "APPROX_PERCENTILE(0.5) WITHIN GROUP (ORDER BY {x})"}
+  percentile:  {form: percentile, ddsql: "APPROX_PERCENTILE({p}) WITHIN GROUP (ORDER BY {x})"}
+  uniqueCount: {form: simple, rollup: cardinality, kinds: [logs, rum], ddsql: "COUNT(DISTINCT {x})"}
+  uniques:     {form: simple, rollup: cardinality, kinds: [logs, rum], ddsql: "COUNT(DISTINCT {x})"}
+  rate:        {form: rate, space: sum, time: avg, modifier: as_rate}
+  apdex:       {form: apdex, space: avg, time: avg}
+  filter:      {form: filter}
+  percentage:  {form: percentage}
+  latest:      {form: unsupported, reason: "latest() has no metric-monitor equivalent"}
+  earliest:    {form: unsupported, reason: "earliest() has no metric-monitor equivalent"}
+  stddev:      {form: unsupported, reason: "stddev() has no monitor equivalent"}
+  histogram:   {form: unsupported, reason: "histogram() is a visualization function, not alertable"}
+  funnel:      {form: unsupported, reason: "funnel() is a visualization function, not alertable"}
+  cdfPercentage: {form: unsupported, reason: "cdfPercentage() has no monitor equivalent"}
+  derivative:  {form: unsupported, reason: "derivative() has no direct equivalent in the NRQL alert form"}
+  predictLinear: {form: unsupported, reason: "predictLinear() maps to forecast monitors, which need manual review"}

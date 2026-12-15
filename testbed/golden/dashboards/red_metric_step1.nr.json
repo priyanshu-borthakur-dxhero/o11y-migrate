@@ -1,0 +1,49 @@
+{
+  "guid": "GOLDEN-RED-1",
+  "name": "Golden RED step 1",
+  "description": "APM dimensional metrics (FROM Metric): request rate, errors, duration by service",
+  "pages": [
+    {
+      "guid": "GOLDEN-RED-1-p1",
+      "name": "Service metrics",
+      "widgets": [
+        {
+          "id": "red-r",
+          "title": "Request rate by service (req/min)",
+          "visualization": "viz.line",
+          "layout": { "column": 1, "row": 1, "width": 4, "height": 3 },
+          "queries": [
+            {
+              "accountIds": [1],
+              "nrql": "SELECT rate(count(apm.service.transaction.duration), 1 minute) FROM Metric WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND transactionType = 'Web' FACET appName TIMESERIES AUTO"
+            }
+          ]
+        },
+        {
+          "id": "red-e",
+          "title": "Errors by service",
+          "visualization": "viz.line",
+          "layout": { "column": 5, "row": 1, "width": 4, "height": 3 },
+          "queries": [
+            {
+              "accountIds": [1],
+              "nrql": "SELECT count(apm.service.error.count) FROM Metric WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName TIMESERIES AUTO"
+            }
+          ]
+        },
+        {
+          "id": "red-d",
+          "title": "Average duration by service (s)",
+          "visualization": "viz.line",
+          "layout": { "column": 9, "row": 1, "width": 4, "height": 3 },
+          "queries": [
+            {
+              "accountIds": [1],
+              "nrql": "SELECT average(apm.service.transaction.duration) FROM Metric WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND transactionType = 'Web' FACET appName TIMESERIES AUTO"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

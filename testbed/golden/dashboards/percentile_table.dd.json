@@ -1,0 +1,32 @@
+{
+  "_status": "auto",
+  "_reasons_contain": [
+    "note: the percentile is computed over the whole window from the Datadog distribution metric"
+  ],
+  "type": "query_table",
+  "requests": [
+    {
+      "response_format": "scalar",
+      "queries": [
+        {
+          "data_source": "metrics",
+          "name": "query1",
+          "aggregator": "percentile",
+          "query": "p50:trace.servlet.request{service IN (api-gateway,order-service)} by {service}"
+        },
+        {
+          "data_source": "metrics",
+          "name": "query2",
+          "aggregator": "percentile",
+          "query": "p95:trace.servlet.request{service IN (api-gateway,order-service)} by {service}"
+        },
+        {
+          "data_source": "metrics",
+          "name": "query3",
+          "aggregator": "percentile",
+          "query": "p99:trace.servlet.request{service IN (api-gateway,order-service)} by {service}"
+        }
+      ]
+    }
+  ]
+}

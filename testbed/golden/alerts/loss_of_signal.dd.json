@@ -1,0 +1,12 @@
+{
+  "_status": "auto",
+  "name": "inventory-service stopped reporting",
+  "type": "query alert",
+  "query": "max(last_5m):sum:trace.servlet.request.hits{service:inventory-service}.rollup(sum, 60) < 1",
+  "options": {
+    "thresholds": {"critical": 1},
+    "notify_no_data": true,
+    "no_data_timeframe": 5,
+    "evaluation_delay": 120
+  }
+}

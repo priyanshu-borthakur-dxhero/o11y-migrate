@@ -1,0 +1,43 @@
+# Live New Relic account data
+snapshots/
+out/
+
+# Binaries
+*.exe
+/migrate
+/migrate.exe
+
+# Terraform state / plans / generated artifacts
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+*.tfplan
+.terraform.lock.hcl
+crash.log
+crash.*.log
+apply.log
+published.json
+*.tfvars
+!example.tfvars
+
+# Secrets and key files
+.env
+.env*
+*.env
+*keys*
+!scripts/*keys*.ps1
+*.zip
+.o11y-migrate-keys.env
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+*.log
+__pycache__/
+*.pyc

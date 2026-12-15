@@ -1,0 +1,9 @@
+{
+  "_status": "manual",
+  "_reasons_contain": [
+    "JSON widgets"
+  ],
+  "type": "note",
+  "background_color": "yellow",
+  "content": "NOT MIGRATED: JSON widgets show raw event attributes (SELECT *); Datadog has no JSON widget. Use the Log Explorer / a list widget on the event instead\n\n**Latest error attributes** (viz.json, New Relic widget g-json_manual)\n\nOriginal NRQL:\n\n```\nSELECT * FROM TransactionError WHERE appName = 'pricing-service' LIMIT 1 SINCE 1 day ago\n```\n"
+}

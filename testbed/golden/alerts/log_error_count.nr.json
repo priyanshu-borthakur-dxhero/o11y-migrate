@@ -1,0 +1,16 @@
+{
+  "id": "5006",
+  "policyId": "100",
+  "name": "error log count",
+  "description": "ERROR/FATAL log lines across the storefront services.",
+  "enabled": true,
+  "type": "STATIC",
+  "nrql": "SELECT count(*) FROM Log WHERE entity.name IN ('api-gateway', 'order-service') AND level IN ('ERROR', 'FATAL')",
+  "terms": [
+    {"priority": "CRITICAL", "operator": "ABOVE", "value": 100, "thresholdDuration": 300, "thresholdOccurrences": "AT_LEAST_ONCE"},
+    {"priority": "WARNING", "operator": "ABOVE", "value": 25, "thresholdDuration": 300, "thresholdOccurrences": "AT_LEAST_ONCE"}
+  ],
+  "aggregationWindow": 300,
+  "aggregationMethod": "EVENT_TIMER",
+  "aggregationTimer": 60
+}

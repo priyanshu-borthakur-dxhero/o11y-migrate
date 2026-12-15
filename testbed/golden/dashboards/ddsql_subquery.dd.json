@@ -1,0 +1,12 @@
+{
+  "_status": "auto_ddsql",
+  "_reasons_contain": [
+    "drafted as DDSQL"
+  ],
+  "_ddsql_contains": [
+    "SELECT",
+    "dd.spans"
+  ],
+  "type": "note",
+  "background_color": "yellow"
+}

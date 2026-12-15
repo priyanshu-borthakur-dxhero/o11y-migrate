@@ -1,0 +1,108 @@
+{
+  "_status": "auto_warn",
+  "pages": [
+    {
+      "_status": "auto_warn",
+      "title": "Golden RED step 1",
+      "layout_type": "ordered",
+      "widgets": [
+        {
+          "_status": "auto",
+          "_reasons_contain": [
+            "note: New Relic APM dimensional metric mapped to Datadog trace metrics",
+            "note: web transactions are the servlet.request entry spans in Datadog, so the filter is implicit"
+          ],
+          "definition": {
+            "type": "timeseries",
+            "title": "Request rate by service (req/min)",
+            "requests": [
+              {
+                "display_type": "line",
+                "response_format": "timeseries",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "sum:trace.servlet.request.hits{service IN (api-gateway,order-service,inventory-service,pricing-service,notification-service)} by {service}.as_rate()"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "(query1 * 60)"
+                  }
+                ]
+              }
+            ]
+          },
+          "layout": { "x": 0, "y": 0, "width": 4, "height": 3 }
+        },
+        {
+          "_status": "auto_warn",
+          "_reasons_contain": [
+            "note: New Relic APM dimensional metric mapped to Datadog trace metrics",
+            "warn: error definitions differ"
+          ],
+          "definition": {
+            "type": "timeseries",
+            "title": "Errors by service",
+            "requests": [
+              {
+                "display_type": "line",
+                "response_format": "timeseries",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "sum:trace.servlet.request.errors{service IN (api-gateway,order-service,inventory-service,pricing-service,notification-service)} by {service}.as_count()"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "query1"
+                  }
+                ]
+              }
+            ]
+          },
+          "layout": { "x": 4, "y": 0, "width": 4, "height": 3 }
+        },
+        {
+          "_status": "auto",
+          "_reasons_contain": [
+            "note: New Relic APM dimensional metric mapped to Datadog trace metrics",
+            "note: web transactions are the servlet.request entry spans in Datadog, so the filter is implicit",
+            "note: average(duration) is the request-weighted mean, as in New Relic: the sum of the durations divided by the number of calls (formula query1 / query2)"
+          ],
+          "definition": {
+            "type": "timeseries",
+            "title": "Average duration by service (s)",
+            "requests": [
+              {
+                "display_type": "line",
+                "response_format": "timeseries",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "sum:trace.servlet.request{service IN (api-gateway,order-service,inventory-service,pricing-service,notification-service)} by {service}"
+                  },
+                  {
+                    "data_source": "metrics",
+                    "name": "query2",
+                    "query": "sum:trace.servlet.request.hits{service IN (api-gateway,order-service,inventory-service,pricing-service,notification-service)} by {service}.as_count()"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "(query1 / query2)"
+                  }
+                ]
+              }
+            ]
+          },
+          "layout": { "x": 8, "y": 0, "width": 4, "height": 3 }
+        }
+      ]
+    }
+  ]
+}

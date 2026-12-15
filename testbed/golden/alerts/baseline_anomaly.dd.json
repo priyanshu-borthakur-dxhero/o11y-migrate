@@ -1,0 +1,13 @@
+{
+  "_status": "auto_warn",
+  "_reasons_contain": ["BASELINE", "WARNING term"],
+  "name": "order-service p95 latency anomaly",
+  "type": "query alert",
+  "query": "avg(last_4h):anomalies(p95:trace.servlet.request{service:order-service}, 'basic', 3, direction='above', interval=300, alert_window='last_10m', count_default_zero='true') >= 1",
+  "options": {
+    "thresholds": {"critical": 1, "critical_recovery": 0},
+    "threshold_windows": {"trigger_window": "last_10m", "recovery_window": "last_10m"},
+    "notify_no_data": false,
+    "evaluation_delay": 120
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "5001",
+  "policyId": "100",
+  "name": "api-gateway p95 latency",
+  "description": "p95 response time of api-gateway is high.",
+  "enabled": true,
+  "type": "STATIC",
+  "nrql": "SELECT percentile(duration, 95) FROM Transaction WHERE appName = 'api-gateway'",
+  "terms": [
+    {"priority": "CRITICAL", "operator": "ABOVE", "value": 2, "thresholdDuration": 300, "thresholdOccurrences": "ALL"},
+    {"priority": "WARNING", "operator": "ABOVE", "value": 1, "thresholdDuration": 300, "thresholdOccurrences": "ALL"}
+  ],
+  "aggregationWindow": 60,
+  "aggregationMethod": "EVENT_FLOW",
+  "aggregationDelay": 120,
+  "slideBy": 30
+}

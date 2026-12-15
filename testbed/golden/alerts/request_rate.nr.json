@@ -1,0 +1,14 @@
+{
+  "id": "5010",
+  "policyId": "100",
+  "name": "api-gateway traffic spike",
+  "enabled": true,
+  "type": "STATIC",
+  "nrql": "SELECT rate(count(*), 1 minute) FROM Transaction WHERE appName = 'api-gateway'",
+  "terms": [
+    {"priority": "CRITICAL", "operator": "ABOVE", "value": 600, "thresholdDuration": 300, "thresholdOccurrences": "ALL"}
+  ],
+  "aggregationWindow": 60,
+  "aggregationMethod": "EVENT_FLOW",
+  "aggregationDelay": 60
+}

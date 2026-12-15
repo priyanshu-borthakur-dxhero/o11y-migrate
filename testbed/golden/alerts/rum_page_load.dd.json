@@ -1,0 +1,10 @@
+{
+  "_status": "auto",
+  "name": "storefront-web slow page loads",
+  "type": "rum alert",
+  "query": "rum(\"@type:view @application.name:storefront-web\").rollup(\"avg\", \"@view.loading_time\").last(\"15m\") > 3000000000",
+  "options": {
+    "thresholds": {"critical": 3000000000},
+    "notify_no_data": false
+  }
+}

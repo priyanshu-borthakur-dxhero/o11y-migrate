@@ -1,0 +1,19 @@
+{
+  "id": "g-json_manual",
+  "title": "Latest error attributes",
+  "visualization": "viz.json",
+  "layout": {
+    "column": 1,
+    "row": 1,
+    "width": 6,
+    "height": 3
+  },
+  "queries": [
+    {
+      "accountIds": [
+        1
+      ],
+      "nrql": "SELECT * FROM TransactionError WHERE appName = 'pricing-service' LIMIT 1 SINCE 1 day ago"
+    }
+  ]
+}

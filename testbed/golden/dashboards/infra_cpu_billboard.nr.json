@@ -1,0 +1,31 @@
+{
+  "id": "g-infra_cpu_billboard",
+  "title": "Avg CPU %",
+  "visualization": "viz.billboard",
+  "layout": {
+    "column": 1,
+    "row": 1,
+    "width": 6,
+    "height": 3
+  },
+  "queries": [
+    {
+      "accountIds": [
+        1
+      ],
+      "nrql": "SELECT average(cpuPercent) FROM SystemSample WHERE hostname LIKE '%localhost%' SINCE 30 minutes ago"
+    }
+  ],
+  "rawConfiguration": {
+    "thresholds": [
+      {
+        "alertSeverity": "CRITICAL",
+        "value": 90
+      },
+      {
+        "alertSeverity": "WARNING",
+        "value": 75
+      }
+    ]
+  }
+}

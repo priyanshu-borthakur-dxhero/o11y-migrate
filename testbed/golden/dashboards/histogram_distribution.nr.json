@@ -1,0 +1,19 @@
+{
+  "id": "g-histogram_distribution",
+  "title": "order-service latency",
+  "visualization": "viz.histogram",
+  "layout": {
+    "column": 1,
+    "row": 1,
+    "width": 6,
+    "height": 3
+  },
+  "queries": [
+    {
+      "accountIds": [
+        1
+      ],
+      "nrql": "SELECT histogram(duration, 10, 20) FROM Transaction WHERE appName = 'order-service' SINCE 1 hour ago"
+    }
+  ]
+}

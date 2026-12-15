@@ -1,0 +1,17 @@
+{
+  "id": "5005",
+  "policyId": "100",
+  "name": "inventory-service stopped reporting",
+  "enabled": true,
+  "type": "STATIC",
+  "nrql": "SELECT count(*) FROM Transaction WHERE appName = 'inventory-service'",
+  "terms": [
+    {"priority": "CRITICAL", "operator": "BELOW", "value": 1, "thresholdDuration": 300, "thresholdOccurrences": "ALL"}
+  ],
+  "aggregationWindow": 60,
+  "aggregationMethod": "EVENT_FLOW",
+  "aggregationDelay": 120,
+  "expirationDuration": 300,
+  "openViolationOnExpiration": true,
+  "closeViolationsOnExpiration": false
+}

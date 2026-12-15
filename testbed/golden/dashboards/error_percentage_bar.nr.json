@@ -1,0 +1,19 @@
+{
+  "id": "g-error_percentage_bar",
+  "title": "Error percentage by service",
+  "visualization": "viz.bar",
+  "layout": {
+    "column": 1,
+    "row": 1,
+    "width": 6,
+    "height": 3
+  },
+  "queries": [
+    {
+      "accountIds": [
+        1
+      ],
+      "nrql": "SELECT percentage(count(*), WHERE error IS true) AS 'Error %' FROM Transaction WHERE appName IN ('api-gateway', 'order-service') FACET appName SINCE 1 hour ago"
+    }
+  ]
+}

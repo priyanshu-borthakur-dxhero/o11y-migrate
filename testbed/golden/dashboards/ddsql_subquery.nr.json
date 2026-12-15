@@ -1,0 +1,19 @@
+{
+  "id": "g-ddsql_subquery",
+  "title": "Avg calls per transaction name",
+  "visualization": "viz.billboard",
+  "layout": {
+    "column": 1,
+    "row": 1,
+    "width": 6,
+    "height": 3
+  },
+  "queries": [
+    {
+      "accountIds": [
+        1
+      ],
+      "nrql": "SELECT average(calls) AS 'Avg calls per name' FROM (SELECT count(*) AS calls FROM Transaction WHERE appName = 'api-gateway' FACET name LIMIT MAX) SINCE 1 hour ago"
+    }
+  ]
+}

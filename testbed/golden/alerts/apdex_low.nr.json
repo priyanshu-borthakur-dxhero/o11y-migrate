@@ -1,0 +1,15 @@
+{
+  "id": "5008",
+  "policyId": "100",
+  "name": "order-service Apdex low",
+  "enabled": true,
+  "type": "STATIC",
+  "nrql": "SELECT apdex(duration, t: 0.5) FROM Transaction WHERE appName = 'order-service'",
+  "terms": [
+    {"priority": "CRITICAL", "operator": "BELOW", "value": 0.7, "thresholdDuration": 300, "thresholdOccurrences": "ALL"},
+    {"priority": "WARNING", "operator": "BELOW", "value": 0.85, "thresholdDuration": 300, "thresholdOccurrences": "ALL"}
+  ],
+  "aggregationWindow": 60,
+  "aggregationMethod": "EVENT_FLOW",
+  "aggregationDelay": 120
+}

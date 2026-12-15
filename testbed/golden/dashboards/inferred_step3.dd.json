@@ -1,0 +1,128 @@
+{
+  "_status": "auto_warn",
+  "pages": [
+    {
+      "_status": "auto_warn",
+      "title": "Golden inferred step 3",
+      "layout_type": "ordered",
+      "widgets": [
+        {
+          "_status": "auto",
+          "_reasons_contain": [
+            "note: New Relic external-service metric mapped to Datadog trace metrics for outbound HTTP (trace.http.request); external.host -> peer.service (the called service, Datadog's highest-priority peer tag for inferred services; finer than New Relic's host, so one New Relic host series can split into several Datadog series)"
+          ],
+          "definition": {
+            "type": "timeseries",
+            "title": "External call rate by host (req/min)",
+            "requests": [
+              {
+                "display_type": "line",
+                "response_format": "timeseries",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "sum:trace.http.request.hits{service IN (api-gateway,order-service,inventory-service,pricing-service,notification-service)} by {service,peer.service}.as_rate()"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "(query1 * 60)"
+                  }
+                ]
+              }
+            ]
+          },
+          "layout": {
+            "x": 0,
+            "y": 0,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "_status": "auto_warn",
+          "_reasons_contain": [
+            "note: New Relic Span client calls (span.kind = 'client') mapped to Datadog trace.http.request.* trace metrics",
+            "warn: Datadog marks outbound HTTP client spans as errors by status code per DD_TRACE_HTTP_CLIENT_ERROR_STATUSES (Java default 400-499)",
+            "warn: New Relic Span data is sampled; Datadog trace metrics count every call"
+          ],
+          "definition": {
+            "type": "timeseries",
+            "title": "External call error % by service",
+            "requests": [
+              {
+                "display_type": "line",
+                "response_format": "timeseries",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "sum:trace.http.request.errors{service IN (api-gateway,order-service,inventory-service,pricing-service,notification-service)} by {service}.as_count()"
+                  },
+                  {
+                    "data_source": "metrics",
+                    "name": "query2",
+                    "query": "sum:trace.http.request.hits{service IN (api-gateway,order-service,inventory-service,pricing-service,notification-service)} by {service}.as_count()"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "(query1 / query2 * 100)"
+                  }
+                ]
+              }
+            ]
+          },
+          "layout": {
+            "x": 4,
+            "y": 0,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "_status": "auto_warn",
+          "_reasons_contain": [
+            "note: New Relic external-service metric mapped to Datadog trace metrics for outbound HTTP (trace.http.request); external.host -> peer.service (the called service, Datadog's highest-priority peer tag for inferred services; finer than New Relic's host, so one New Relic host series can split into several Datadog series)",
+            "warn: Datadog times outbound HTTP calls from connect/request-body send; New Relic's HttpURLConnection timing starts at getResponseCode/getInputStream, so Datadog durations are higher for calls with a request body (POST/PUT) by the connect + send time",
+            "note: average(duration) is the request-weighted mean, as in New Relic: the sum of the durations divided by the number of calls (formula query1 / query2)"
+          ],
+          "definition": {
+            "type": "timeseries",
+            "title": "Average external call duration by host (s)",
+            "requests": [
+              {
+                "display_type": "line",
+                "response_format": "timeseries",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "sum:trace.http.request{service IN (api-gateway,order-service,inventory-service,pricing-service,notification-service)} by {service,peer.service}"
+                  },
+                  {
+                    "data_source": "metrics",
+                    "name": "query2",
+                    "query": "sum:trace.http.request.hits{service IN (api-gateway,order-service,inventory-service,pricing-service,notification-service)} by {service,peer.service}.as_count()"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "(query1 / query2)"
+                  }
+                ]
+              }
+            ]
+          },
+          "layout": {
+            "x": 8,
+            "y": 0,
+            "width": 4,
+            "height": 3
+          }
+        }
+      ]
+    }
+  ]
+}

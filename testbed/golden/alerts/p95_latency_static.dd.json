@@ -1,0 +1,13 @@
+{
+  "_status": "auto_warn",
+  "_reasons_contain": ["slide_by=30s"],
+  "name": "api-gateway p95 latency",
+  "type": "query alert",
+  "query": "percentile(last_5m):p95:trace.servlet.request{service:api-gateway} > 2",
+  "tags": ["migrated-by:o11y-migrate", "source:newrelic", "nr-guid:5001", "team:migration-test", "nr-policy:golden-policy"],
+  "options": {
+    "thresholds": {"critical": 2, "warning": 1},
+    "notify_no_data": false,
+    "evaluation_delay": 120
+  }
+}

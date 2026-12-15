@@ -1,0 +1,42 @@
+{
+  "_status": "auto_warn",
+  "_reasons_contain": [
+    "average of Datadog's per-interval percentiles"
+  ],
+  "type": "query_value",
+  "requests": [
+    {
+      "response_format": "scalar",
+      "queries": [
+        {
+          "data_source": "metrics",
+          "name": "query1",
+          "aggregator": "avg",
+          "query": "p95:trace.servlet.request{service:pricing-service}"
+        }
+      ],
+      "formulas": [
+        {
+          "formula": "query1"
+        }
+      ],
+      "conditional_formats": [
+        {
+          "comparator": ">=",
+          "value": 2,
+          "palette": "white_on_red"
+        },
+        {
+          "comparator": ">=",
+          "value": 1,
+          "palette": "white_on_yellow"
+        },
+        {
+          "comparator": "<",
+          "value": 1,
+          "palette": "white_on_green"
+        }
+      ]
+    }
+  ]
+}

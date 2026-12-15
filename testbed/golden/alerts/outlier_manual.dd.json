@@ -1,0 +1,7 @@
+{
+  "_status": "manual",
+  "_reasons_contain": ["OUTLIER"],
+  "name": "host CPU outlier",
+  "type": "",
+  "query": ""
+}

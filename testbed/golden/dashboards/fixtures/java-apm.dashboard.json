@@ -1,0 +1,494 @@
+{
+  "guid": "NR-JAVA-1",
+  "name": "[migrate-test] Java APM - Storefront",
+  "description": "Golden signals for the Java storefront services.",
+  "pages": [
+    {
+      "guid": "NR-JAVA-1-p1",
+      "name": "Overview",
+      "description": "Throughput, latency, errors and Apdex per service",
+      "widgets": [
+        {
+          "id": "NR-JAVA-1-p1-w1",
+          "title": "Avg response time (s)",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(duration) AS 'Avg response' FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND transactionType = 'Web' SINCE 30 minutes ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT average(duration) AS 'Avg response' FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND transactionType = 'Web' SINCE 30 minutes ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-JAVA-1-p1-w2",
+          "title": "Error rate (%)",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 4,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT percentage(count(*), WHERE error IS true) AS 'Error %' FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') SINCE 30 minutes ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT percentage(count(*), WHERE error IS true) AS 'Error %' FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') SINCE 30 minutes ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 5
+              },
+              {
+                "alertSeverity": "WARNING",
+                "value": 1
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-JAVA-1-p1-w3",
+          "title": "Throughput (rpm)",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT rate(count(*), 1 minute) AS 'rpm' FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') SINCE 30 minutes ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT rate(count(*), 1 minute) AS 'rpm' FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') SINCE 30 minutes ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-JAVA-1-p1-w4",
+          "title": "Apdex (T=0.5s)",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 10,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT apdex(duration, t: 0.5) AS 'Apdex' FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') SINCE 30 minutes ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT apdex(duration, t: 0.5) AS 'Apdex' FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') SINCE 30 minutes ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-JAVA-1-p1-w5",
+          "title": "Throughput by service",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT rate(count(*), 1 minute) FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT rate(count(*), 1 minute) FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-JAVA-1-p1-w6",
+          "title": "p95 response time by service",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 7,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT percentile(duration, 95) FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT percentile(duration, 95) FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-JAVA-1-p1-w7",
+          "title": "Error rate by service",
+          "visualization": "viz.area",
+          "layout": {
+            "column": 1,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT percentage(count(*), WHERE error IS true) FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT percentage(count(*), WHERE error IS true) FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-JAVA-1-p1-w8",
+          "title": "Apdex by service",
+          "visualization": "viz.bar",
+          "layout": {
+            "column": 7,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT apdex(duration, t: 0.5) FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT apdex(duration, t: 0.5) FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-JAVA-1-p1-w9",
+          "title": "Slowest transactions",
+          "visualization": "viz.table",
+          "layout": {
+            "column": 1,
+            "row": 10,
+            "width": 12,
+            "height": 4
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) AS 'Calls', average(duration) AS 'Avg (s)', percentile(duration, 95) AS 'p95 (s)' FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName, name ORDER BY `p95 (s)` DESC LIMIT 20 SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) AS 'Calls', average(duration) AS 'Avg (s)', percentile(duration, 95) AS 'p95 (s)' FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName, name ORDER BY `p95 (s)` DESC LIMIT 20 SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "guid": "NR-JAVA-1-p2",
+      "name": "Errors and Traces",
+      "description": "TransactionError details and distributed tracing spans",
+      "widgets": [
+        {
+          "id": "NR-JAVA-1-p2-w1",
+          "title": "Errors by class",
+          "visualization": "viz.stacked-bar",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) FROM TransactionError WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET error.class TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) FROM TransactionError WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET error.class TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-JAVA-1-p2-w2",
+          "title": "Errors by service",
+          "visualization": "viz.pie",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) FROM TransactionError WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) FROM TransactionError WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-JAVA-1-p2-w3",
+          "title": "Top error messages",
+          "visualization": "viz.table",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 12,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) AS 'Count', latest(error.message) AS 'Message' FROM TransactionError WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName, error.class LIMIT 20 SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) AS 'Count', latest(error.message) AS 'Message' FROM TransactionError WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName, error.class LIMIT 20 SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-JAVA-1-p2-w4",
+          "title": "Datastore span duration (ms)",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 1,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(duration.ms) FROM Span WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND category = 'datastore' FACET entity.name TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT average(duration.ms) FROM Span WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND category = 'datastore' FACET entity.name TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-JAVA-1-p2-w5",
+          "title": "Slowest external calls",
+          "visualization": "viz.table",
+          "layout": {
+            "column": 7,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(duration.ms) AS 'Avg ms', count(*) AS 'Calls' FROM Span WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND span.kind = 'client' AND category = 'http' FACET entity.name, http.url LIMIT 15 SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT average(duration.ms) AS 'Avg ms', count(*) AS 'Calls' FROM Span WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND span.kind = 'client' AND category = 'http' FACET entity.name, http.url LIMIT 15 SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

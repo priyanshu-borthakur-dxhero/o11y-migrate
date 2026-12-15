@@ -1,0 +1,21 @@
+# Terraform working files
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfplan
+tfplan
+
+# Variable files may hold account IDs / emails; only the example is tracked
+*.tfvars
+*.tfvars.json
+!example.tfvars
+
+# Local overrides
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# NOTE: .terraform.lock.hcl is intentionally tracked (pins provider hashes)

@@ -1,0 +1,19 @@
+{
+  "id": "g-filter_formulas",
+  "title": "Errors vs all",
+  "visualization": "viz.area",
+  "layout": {
+    "column": 1,
+    "row": 1,
+    "width": 6,
+    "height": 3
+  },
+  "queries": [
+    {
+      "accountIds": [
+        1
+      ],
+      "nrql": "SELECT filter(count(*), WHERE error IS true) AS 'Errors', count(*) AS 'All' FROM Transaction WHERE appName = 'order-service' TIMESERIES AUTO SINCE 3 hours ago"
+    }
+  ]
+}

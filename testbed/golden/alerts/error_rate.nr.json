@@ -1,0 +1,16 @@
+{
+  "id": "5002",
+  "policyId": "100",
+  "name": "pricing-service error rate",
+  "description": "Percentage of failed transactions in pricing-service.",
+  "enabled": true,
+  "type": "STATIC",
+  "nrql": "SELECT percentage(count(*), WHERE error IS true) FROM Transaction WHERE appName = 'pricing-service'",
+  "terms": [
+    {"priority": "CRITICAL", "operator": "ABOVE", "value": 2, "thresholdDuration": 300, "thresholdOccurrences": "ALL"},
+    {"priority": "WARNING", "operator": "ABOVE", "value": 1, "thresholdDuration": 300, "thresholdOccurrences": "ALL"}
+  ],
+  "aggregationWindow": 60,
+  "aggregationMethod": "EVENT_FLOW",
+  "aggregationDelay": 120
+}

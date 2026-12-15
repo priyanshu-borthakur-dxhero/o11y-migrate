@@ -1,0 +1,12 @@
+{
+  "id": "5011",
+  "policyId": "100",
+  "name": "host CPU outlier",
+  "enabled": true,
+  "type": "OUTLIER",
+  "nrql": "SELECT average(cpuPercent) FROM SystemSample FACET hostname",
+  "terms": [
+    {"priority": "CRITICAL", "operator": "ABOVE", "value": 2, "thresholdDuration": 600, "thresholdOccurrences": "ALL"}
+  ],
+  "aggregationWindow": 60
+}

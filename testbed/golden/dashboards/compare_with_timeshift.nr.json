@@ -1,0 +1,19 @@
+{
+  "id": "g-compare_with_timeshift",
+  "title": "Traffic vs last week",
+  "visualization": "viz.line",
+  "layout": {
+    "column": 1,
+    "row": 1,
+    "width": 6,
+    "height": 3
+  },
+  "queries": [
+    {
+      "accountIds": [
+        1
+      ],
+      "nrql": "SELECT count(*) FROM Transaction WHERE appName = 'api-gateway' TIMESERIES 10 minutes SINCE 6 hours ago COMPARE WITH 1 week ago"
+    }
+  ]
+}

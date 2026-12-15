@@ -1,0 +1,254 @@
+{
+  "guid": "NR-LOGS-1",
+  "name": "[migrate-test] Logs - Storefront Services",
+  "description": "Log volume, error logs and recent log lines for the Java storefront.",
+  "pages": [
+    {
+      "guid": "NR-LOGS-1-p1",
+      "name": "Log Overview",
+      "description": "",
+      "widgets": [
+        {
+          "id": "NR-LOGS-1-p1-w1",
+          "title": "Log lines",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) FROM Log WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') SINCE 1 hour ago COMPARE WITH 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) FROM Log WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') SINCE 1 hour ago COMPARE WITH 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-LOGS-1-p1-w2",
+          "title": "Error logs",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 5,
+            "row": 1,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) FROM Log WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND level IN ('ERROR', 'FATAL') SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) FROM Log WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND level IN ('ERROR', 'FATAL') SINCE 1 hour ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 100
+              },
+              {
+                "alertSeverity": "WARNING",
+                "value": 25
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-LOGS-1-p1-w3",
+          "title": "Error log ratio (%)",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 9,
+            "row": 1,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT percentage(count(*), WHERE level IN ('ERROR', 'FATAL')) FROM Log WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT percentage(count(*), WHERE level IN ('ERROR', 'FATAL')) FROM Log WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-LOGS-1-p1-w4",
+          "title": "Log volume by level",
+          "visualization": "viz.stacked-bar",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) FROM Log WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET level TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) FROM Log WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET level TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-LOGS-1-p1-w5",
+          "title": "Error logs by service",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 7,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) FROM Log WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND level IN ('ERROR', 'FATAL') FACET entity.name TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) FROM Log WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND level IN ('ERROR', 'FATAL') FACET entity.name TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-LOGS-1-p1-w6",
+          "title": "Top error messages",
+          "visualization": "viz.table",
+          "layout": {
+            "column": 1,
+            "row": 7,
+            "width": 12,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) AS 'Count' FROM Log WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND level IN ('ERROR', 'FATAL') FACET entity.name, message LIMIT 20 SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) AS 'Count' FROM Log WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND level IN ('ERROR', 'FATAL') FACET entity.name, message LIMIT 20 SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-LOGS-1-p1-w7",
+          "title": "Recent logs",
+          "visualization": "logger.log-table-widget",
+          "layout": {
+            "column": 1,
+            "row": 10,
+            "width": 12,
+            "height": 4
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT * FROM Log WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') SINCE 30 minutes ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT * FROM Log WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') SINCE 30 minutes ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

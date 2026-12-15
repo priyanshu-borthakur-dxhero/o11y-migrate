@@ -1,0 +1,758 @@
+{
+  "guid": "NR-EDGE-1",
+  "name": "[migrate-test] edge-cases",
+  "description": "NRQL and widget edge cases for migration testing.",
+  "pages": [
+    {
+      "guid": "NR-EDGE-1-p1",
+      "name": "Aggregations and Facets",
+      "description": "FACET, TIMESERIES, percentile, percentage, rate, filter, COMPARE WITH, uniqueCount",
+      "widgets": [
+        {
+          "id": "NR-EDGE-1-p1-w1",
+          "title": "About this dashboard",
+          "visualization": "viz.markdown",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 12,
+            "height": 2
+          },
+          "markdown": "# Migration edge cases\nThis dashboard exists **only** to exercise NRQL translation.\n\n* Page 1: aggregations, `FACET`, `TIMESERIES`, `COMPARE WITH`\n* Page 2: funnel, histogram, billboard thresholds\n* Page 3: template variables, subquery, `JOIN`\n\nSee [New Relic NRQL docs](https://docs.newrelic.com/docs/nrql/get-started/introduction-nrql-new-relics-query-language/).\n",
+          "rawConfiguration": {
+            "text": "# Migration edge cases\nThis dashboard exists **only** to exercise NRQL translation.\n\n* Page 1: aggregations, `FACET`, `TIMESERIES`, `COMPARE WITH`\n* Page 2: funnel, histogram, billboard thresholds\n* Page 3: template variables, subquery, `JOIN`\n\nSee [New Relic NRQL docs](https://docs.newrelic.com/docs/nrql/get-started/introduction-nrql-new-relics-query-language/).\n"
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p1-w2",
+          "title": "Throughput by service (FACET + TIMESERIES)",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 1,
+            "row": 3,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName TIMESERIES 5 minutes SINCE 3 hours ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName TIMESERIES 5 minutes SINCE 3 hours ago"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p1-w3",
+          "title": "Latency percentiles (api-gateway)",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 7,
+            "row": 3,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT percentile(duration, 50, 90, 95, 99) FROM Transaction WHERE appName = 'api-gateway' TIMESERIES AUTO SINCE 3 hours ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT percentile(duration, 50, 90, 95, 99) FROM Transaction WHERE appName = 'api-gateway' TIMESERIES AUTO SINCE 3 hours ago"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p1-w4",
+          "title": "Error percentage by service",
+          "visualization": "viz.bar",
+          "layout": {
+            "column": 1,
+            "row": 6,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT percentage(count(*), WHERE error IS true) AS 'Error %' FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'pricing-service') FACET appName SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT percentage(count(*), WHERE error IS true) AS 'Error %' FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'pricing-service') FACET appName SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p1-w5",
+          "title": "Request rate per minute",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 7,
+            "row": 6,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT rate(count(*), 1 minute) AS 'rpm' FROM Transaction WHERE appName = 'order-service' FACET name LIMIT 5 TIMESERIES AUTO SINCE 3 hours ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT rate(count(*), 1 minute) AS 'rpm' FROM Transaction WHERE appName = 'order-service' FACET name LIMIT 5 TIMESERIES AUTO SINCE 3 hours ago"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p1-w6",
+          "title": "Slow vs failed vs all (filter)",
+          "visualization": "viz.area",
+          "layout": {
+            "column": 1,
+            "row": 9,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT filter(count(*), WHERE duration > 1) AS 'Slow (>1s)', filter(count(*), WHERE error IS true) AS 'Errors', count(*) AS 'All' FROM Transaction WHERE appName = 'order-service' TIMESERIES AUTO SINCE 3 hours ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT filter(count(*), WHERE duration > 1) AS 'Slow (>1s)', filter(count(*), WHERE error IS true) AS 'Errors', count(*) AS 'All' FROM Transaction WHERE appName = 'order-service' TIMESERIES AUTO SINCE 3 hours ago"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p1-w7",
+          "title": "Traffic vs last week (COMPARE WITH)",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 7,
+            "row": 9,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) FROM Transaction WHERE appName = 'api-gateway' TIMESERIES 10 minutes SINCE 6 hours ago COMPARE WITH 1 week ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) FROM Transaction WHERE appName = 'api-gateway' TIMESERIES 10 minutes SINCE 6 hours ago COMPARE WITH 1 week ago"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p1-w8",
+          "title": "Distinct transaction names",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 1,
+            "row": 12,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT uniqueCount(name) AS 'Unique transactions' FROM Transaction WHERE appName = 'api-gateway' SINCE 1 day ago COMPARE WITH 1 day ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT uniqueCount(name) AS 'Unique transactions' FROM Transaction WHERE appName = 'api-gateway' SINCE 1 day ago COMPARE WITH 1 day ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p1-w9",
+          "title": "Distinct sessions per page",
+          "visualization": "viz.table",
+          "layout": {
+            "column": 5,
+            "row": 12,
+            "width": 8,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT uniqueCount(session) AS 'Sessions', count(*) AS 'Views' FROM PageView WHERE appName = 'storefront-web' FACET pageUrl LIMIT 20 SINCE 1 day ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT uniqueCount(session) AS 'Sessions', count(*) AS 'Views' FROM PageView WHERE appName = 'storefront-web' FACET pageUrl LIMIT 20 SINCE 1 day ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "guid": "NR-EDGE-1-p2",
+      "name": "Funnel and Distributions",
+      "description": "funnel(), histogram(), billboard thresholds",
+      "widgets": [
+        {
+          "id": "NR-EDGE-1-p2-w1",
+          "title": "Checkout funnel",
+          "visualization": "viz.funnel",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 6,
+            "height": 4
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT funnel(session, WHERE pageUrl LIKE '%/products%' AS 'Browse', WHERE pageUrl LIKE '%/cart%' AS 'Cart', WHERE pageUrl LIKE '%/checkout%' AS 'Checkout', WHERE pageUrl LIKE '%/confirmation%' AS 'Confirmed') FROM PageView WHERE appName = 'storefront-web' SINCE 1 day ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT funnel(session, WHERE pageUrl LIKE '%/products%' AS 'Browse', WHERE pageUrl LIKE '%/cart%' AS 'Cart', WHERE pageUrl LIKE '%/checkout%' AS 'Checkout', WHERE pageUrl LIKE '%/confirmation%' AS 'Confirmed') FROM PageView WHERE appName = 'storefront-web' SINCE 1 day ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p2-w2",
+          "title": "order-service latency distribution",
+          "visualization": "viz.histogram",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 6,
+            "height": 4
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT histogram(duration, 10, 20) FROM Transaction WHERE appName = 'order-service' SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT histogram(duration, 10, 20) FROM Transaction WHERE appName = 'order-service' SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p2-w3",
+          "title": "pricing-service p95 (s)",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 1,
+            "row": 5,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT percentile(duration, 95) FROM Transaction WHERE appName = 'pricing-service' SINCE 30 minutes ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT percentile(duration, 95) FROM Transaction WHERE appName = 'pricing-service' SINCE 30 minutes ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 2
+              },
+              {
+                "alertSeverity": "WARNING",
+                "value": 1
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p2-w4",
+          "title": "api-gateway error rate (%)",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 5,
+            "row": 5,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT percentage(count(*), WHERE error IS true) FROM Transaction WHERE appName = 'api-gateway' SINCE 30 minutes ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT percentage(count(*), WHERE error IS true) FROM Transaction WHERE appName = 'api-gateway' SINCE 30 minutes ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 5
+              },
+              {
+                "alertSeverity": "WARNING",
+                "value": 2
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p2-w5",
+          "title": "inventory-service Apdex (lower is worse)",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 9,
+            "row": 5,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT apdex(duration, t: 0.5) FROM Transaction WHERE appName = 'inventory-service' SINCE 30 minutes ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT apdex(duration, t: 0.5) FROM Transaction WHERE appName = 'inventory-service' SINCE 30 minutes ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 0.7
+              },
+              {
+                "alertSeverity": "WARNING",
+                "value": 0.85
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p2-w6",
+          "title": "Transactions by service",
+          "visualization": "viz.pie",
+          "layout": {
+            "column": 1,
+            "row": 8,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) FROM Transaction WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p2-w7",
+          "title": "Duration by host (heatmap)",
+          "visualization": "viz.heatmap",
+          "layout": {
+            "column": 5,
+            "row": 8,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT histogram(duration, 5, 10) FROM Transaction WHERE appName = 'order-service' FACET host SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT histogram(duration, 5, 10) FROM Transaction WHERE appName = 'order-service' FACET host SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p2-w8",
+          "title": "Latest error attributes (JSON)",
+          "visualization": "viz.json",
+          "layout": {
+            "column": 9,
+            "row": 8,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT * FROM TransactionError WHERE appName = 'pricing-service' LIMIT 1 SINCE 1 day ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT * FROM TransactionError WHERE appName = 'pricing-service' LIMIT 1 SINCE 1 day ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "guid": "NR-EDGE-1-p3",
+      "name": "Variables, Subqueries and JOIN",
+      "description": "Template variables (NRQL + enum), FROM (SELECT ...), JOIN",
+      "widgets": [
+        {
+          "id": "NR-EDGE-1-p3-w1",
+          "title": "Response time for selected app(s)",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(duration) FROM Transaction WHERE appName IN ({{app}}) AND transactionType = {{txn_type}} FACET appName TIMESERIES AUTO"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT average(duration) FROM Transaction WHERE appName IN ({{app}}) AND transactionType = {{txn_type}} FACET appName TIMESERIES AUTO"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            },
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p3-w2",
+          "title": "Top transactions for selected app(s)",
+          "visualization": "viz.table",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT count(*) AS 'Calls', percentile(duration, 95) AS 'p95' FROM Transaction WHERE appName IN ({{app}}) AND transactionType = {{txn_type}} FACET name LIMIT 10 SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT count(*) AS 'Calls', percentile(duration, 95) AS 'p95' FROM Transaction WHERE appName IN ({{app}}) AND transactionType = {{txn_type}} FACET name LIMIT 10 SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p3-w3",
+          "title": "Avg calls per transaction name (subquery)",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(calls) AS 'Avg calls per name', max(calls) AS 'Max calls' FROM (SELECT count(*) AS calls FROM Transaction WHERE appName = 'api-gateway' FACET name LIMIT MAX) SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "SELECT average(calls) AS 'Avg calls per name', max(calls) AS 'Max calls' FROM (SELECT count(*) AS calls FROM Transaction WHERE appName = 'api-gateway' FACET name LIMIT MAX) SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        },
+        {
+          "id": "NR-EDGE-1-p3-w4",
+          "title": "Transactions joined with error logs (JOIN)",
+          "visualization": "viz.table",
+          "layout": {
+            "column": 7,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "FROM Transaction JOIN (FROM Log SELECT count(*) AS errorLogs WHERE level = 'ERROR' FACET entity.guid LIMIT MAX) ON entityGuid = entity.guid SELECT average(duration) AS 'Avg duration', sum(errorLogs) AS 'Error logs' WHERE appName IN ('api-gateway', 'order-service') FACET appName SINCE 1 hour ago"
+            }
+          ],
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  1
+                ],
+                "query": "FROM Transaction JOIN (FROM Log SELECT count(*) AS errorLogs WHERE level = 'ERROR' FACET entity.guid LIMIT MAX) ON entityGuid = entity.guid SELECT average(duration) AS 'Avg duration', sum(errorLogs) AS 'Error logs' WHERE appName IN ('api-gateway', 'order-service') FACET appName SINCE 1 hour ago"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variables": [
+    {
+      "name": "app",
+      "title": "Application",
+      "type": "NRQL",
+      "default": [
+        "api-gateway"
+      ],
+      "multiSelect": true,
+      "replacementStrategy": "string",
+      "nrql": "FROM Transaction SELECT uniques(appName) WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') SINCE 1 day ago LIMIT MAX"
+    },
+    {
+      "name": "txn_type",
+      "title": "Transaction type",
+      "type": "ENUM",
+      "default": [
+        "Web"
+      ],
+      "multiSelect": false,
+      "replacementStrategy": "string",
+      "options": [
+        "Web",
+        "Other"
+      ]
+    }
+  ]
+}

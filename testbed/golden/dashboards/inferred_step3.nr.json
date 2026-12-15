@@ -1,0 +1,70 @@
+{
+  "guid": "GOLDEN-INFERRED-3",
+  "name": "Golden inferred step 3",
+  "description": "Outbound HTTP calls: external-service metrics and Span client calls",
+  "pages": [
+    {
+      "guid": "GOLDEN-INFERRED-3-p1",
+      "name": "External services",
+      "widgets": [
+        {
+          "id": "ext-r",
+          "title": "External call rate by host (req/min)",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT rate(count(apm.service.external.host.duration), 1 minute) FROM Metric WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName, external.host TIMESERIES AUTO"
+            }
+          ]
+        },
+        {
+          "id": "ext-e",
+          "title": "External call error % by service",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 5,
+            "row": 1,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT percentage(count(*), WHERE http.statusCode >= 400) FROM Span WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND span.kind = 'client' FACET entity.name TIMESERIES AUTO"
+            }
+          ]
+        },
+        {
+          "id": "ext-d",
+          "title": "Average external call duration by host (s)",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 9,
+            "row": 1,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(apm.service.external.host.duration) FROM Metric WHERE appName IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') FACET appName, external.host TIMESERIES AUTO"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

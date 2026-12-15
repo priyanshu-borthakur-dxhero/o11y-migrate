@@ -1,0 +1,22 @@
+{
+  "_status": "auto",
+  "type": "timeseries",
+  "requests": [
+    {
+      "display_type": "line",
+      "response_format": "timeseries",
+      "queries": [
+        {
+          "data_source": "metrics",
+          "name": "query1",
+          "query": "sum:trace.servlet.request.hits{service IN (api-gateway,order-service)} by {service}.as_count().rollup(sum, 300)"
+        }
+      ],
+      "formulas": [
+        {
+          "formula": "query1"
+        }
+      ]
+    }
+  ]
+}

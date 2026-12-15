@@ -1,0 +1,37 @@
+{
+  "status": "manual",
+  "pages": 3,
+  "variables": {
+    "app": "auto",
+    "txn_type": "auto_warn"
+  },
+  "widgets": {
+    "About this dashboard": "auto",
+    "Throughput by service (FACET + TIMESERIES)": "auto",
+    "Latency percentiles (api-gateway)": "auto",
+    "Error percentage by service": "auto_warn",
+    "Request rate per minute": "auto",
+    "Slow vs failed vs all (filter)": "manual",
+    "Traffic vs last week (COMPARE WITH)": "auto",
+    "Distinct transaction names": "auto_ddsql",
+    "Distinct sessions per page": "auto",
+    "Checkout funnel": "manual",
+    "order-service latency distribution": "auto",
+    "pricing-service p95 (s)": "auto_warn",
+    "api-gateway error rate (%)": "auto_warn",
+    "inventory-service Apdex (lower is worse)": "auto_warn",
+    "Transactions by service": "auto",
+    "Duration by host (heatmap)": "auto_warn",
+    "Latest error attributes (JSON)": "manual",
+    "Response time for selected app(s)": "manual",
+    "Top transactions for selected app(s)": "manual",
+    "Avg calls per transaction name (subquery)": "auto_ddsql",
+    "Transactions joined with error logs (JOIN)": "auto_ddsql"
+  },
+  "widgetCounts": {
+    "auto": 8,
+    "auto_warn": 5,
+    "auto_ddsql": 3,
+    "manual": 5
+  }
+}

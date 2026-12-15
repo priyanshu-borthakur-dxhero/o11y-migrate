@@ -1,0 +1,15 @@
+{
+  "id": "g-markdown_note",
+  "title": "About",
+  "visualization": "viz.markdown",
+  "layout": {
+    "column": 1,
+    "row": 1,
+    "width": 12,
+    "height": 2
+  },
+  "markdown": "# Hello\nSee **docs**.\n",
+  "rawConfiguration": {
+    "text": "# Hello\nSee **docs**.\n"
+  }
+}

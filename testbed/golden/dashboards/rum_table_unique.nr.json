@@ -1,0 +1,19 @@
+{
+  "id": "g-rum_table_unique",
+  "title": "Distinct sessions per page",
+  "visualization": "viz.table",
+  "layout": {
+    "column": 1,
+    "row": 1,
+    "width": 12,
+    "height": 3
+  },
+  "queries": [
+    {
+      "accountIds": [
+        1
+      ],
+      "nrql": "SELECT uniqueCount(session) AS 'Sessions', count(*) AS 'Views' FROM PageView WHERE appName = 'storefront-web' FACET pageUrl LIMIT 20 SINCE 1 day ago"
+    }
+  ]
+}

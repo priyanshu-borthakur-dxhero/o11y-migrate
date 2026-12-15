@@ -1,0 +1,15 @@
+{
+  "id": "5004",
+  "policyId": "100",
+  "name": "host disk usage high",
+  "enabled": true,
+  "type": "STATIC",
+  "nrql": "SELECT max(diskUsedPercent) FROM StorageSample WHERE hostname LIKE '%localhost%' FACET hostname, mountPoint",
+  "terms": [
+    {"priority": "CRITICAL", "operator": "ABOVE", "value": 95, "thresholdDuration": 600, "thresholdOccurrences": "ALL"},
+    {"priority": "WARNING", "operator": "ABOVE", "value": 85, "thresholdDuration": 600, "thresholdOccurrences": "ALL"}
+  ],
+  "aggregationWindow": 300,
+  "aggregationMethod": "EVENT_FLOW",
+  "aggregationDelay": 120
+}

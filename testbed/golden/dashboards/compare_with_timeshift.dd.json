@@ -1,0 +1,26 @@
+{
+  "_status": "auto",
+  "type": "timeseries",
+  "requests": [
+    {
+      "response_format": "timeseries",
+      "queries": [
+        {
+          "data_source": "metrics",
+          "name": "query1",
+          "query": "sum:trace.servlet.request.hits{service:api-gateway}.as_count().rollup(sum, 600)"
+        }
+      ],
+      "formulas": [
+        {
+          "formula": "query1",
+          "alias": "count(*)"
+        },
+        {
+          "formula": "calendar_shift(query1, \"-7d\", \"UTC\")",
+          "alias": "count(*) (1 week ago)"
+        }
+      ]
+    }
+  ]
+}

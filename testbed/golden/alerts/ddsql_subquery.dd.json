@@ -1,0 +1,11 @@
+{
+  "_status": "auto_ddsql",
+  "_reasons_contain": ["FROM (subquery)"],
+  "_ddsql_contains": ["SELECT MAX(requests) AS value", "FROM (SELECT service, COUNT(*) AS requests", "dd.spans(columns => ARRAY['service'])", "GROUP BY service"],
+  "name": "busiest service request count",
+  "type": "ddsql alert",
+  "options": {
+    "thresholds": {"critical": 100000},
+    "notify_no_data": false
+  }
+}

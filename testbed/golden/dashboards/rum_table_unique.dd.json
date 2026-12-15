@@ -1,0 +1,57 @@
+{
+  "_status": "auto",
+  "type": "query_table",
+  "requests": [
+    {
+      "response_format": "scalar",
+      "queries": [
+        {
+          "data_source": "rum",
+          "name": "query1",
+          "compute": {
+            "aggregation": "cardinality",
+            "metric": "@session.id"
+          },
+          "group_by": [
+            {
+              "facet": "@view.url",
+              "limit": 20
+            }
+          ],
+          "search": {
+            "query": "@type:view @application.name:storefront-web"
+          }
+        },
+        {
+          "data_source": "rum",
+          "name": "query2",
+          "compute": {
+            "aggregation": "count"
+          },
+          "group_by": [
+            {
+              "facet": "@view.url",
+              "limit": 20
+            }
+          ],
+          "search": {
+            "query": "@type:view @application.name:storefront-web"
+          }
+        }
+      ],
+      "formulas": [
+        {
+          "formula": "query1",
+          "alias": "Sessions"
+        },
+        {
+          "formula": "query2",
+          "alias": "Views"
+        }
+      ],
+      "sort": {
+        "count": 20
+      }
+    }
+  ]
+}

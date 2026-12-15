@@ -1,0 +1,12 @@
+{
+  "id": "5012",
+  "policyId": "100",
+  "name": "busiest service request count",
+  "enabled": true,
+  "type": "STATIC",
+  "nrql": "SELECT max(requests) FROM (SELECT count(*) AS requests FROM Transaction FACET appName)",
+  "terms": [
+    {"priority": "CRITICAL", "operator": "ABOVE", "value": 100000, "thresholdDuration": 300, "thresholdOccurrences": "ALL"}
+  ],
+  "aggregationWindow": 300
+}

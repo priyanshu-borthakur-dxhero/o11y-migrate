@@ -1,0 +1,22 @@
+{
+  "_status": "auto",
+  "type": "sunburst",
+  "requests": [
+    {
+      "response_format": "scalar",
+      "queries": [
+        {
+          "data_source": "metrics",
+          "name": "query1",
+          "aggregator": "sum",
+          "query": "sum:trace.servlet.request.hits{service IN (api-gateway,order-service)} by {service}.as_count()"
+        }
+      ],
+      "formulas": [
+        {
+          "formula": "query1"
+        }
+      ]
+    }
+  ]
+}

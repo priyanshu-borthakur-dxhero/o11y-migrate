@@ -1,0 +1,417 @@
+{
+  "source": "newrelic",
+  "accountId": 1,
+  "capturedAt": "0001-01-01T00:00:00Z",
+  "entities": null,
+  "dashboards": null,
+  "policies": [
+    {
+      "id": "1001",
+      "name": "[migrate-test] APM Performance",
+      "incidentPreference": "PER_CONDITION"
+    },
+    {
+      "id": "1002",
+      "name": "[migrate-test] APM Errors and Availability",
+      "incidentPreference": "PER_CONDITION_AND_TARGET"
+    },
+    {
+      "id": "1003",
+      "name": "[migrate-test] Infrastructure",
+      "incidentPreference": "PER_POLICY"
+    },
+    {
+      "id": "1004",
+      "name": "[migrate-test] Logs and Browser",
+      "incidentPreference": "PER_CONDITION"
+    }
+  ],
+  "rules": [
+    {
+      "id": "2001",
+      "policyId": "1001",
+      "name": "[migrate-test] api-gateway p95 latency",
+      "description": "p95 response time of api-gateway is high.",
+      "enabled": true,
+      "type": "STATIC",
+      "nrql": "SELECT percentile(duration, 95) FROM Transaction WHERE appName = 'api-gateway'",
+      "terms": [
+        {
+          "priority": "CRITICAL",
+          "operator": "ABOVE",
+          "value": 2,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "ALL"
+        },
+        {
+          "priority": "WARNING",
+          "operator": "ABOVE",
+          "value": 1,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "ALL"
+        }
+      ],
+      "aggregationWindow": 60,
+      "aggregationMethod": "EVENT_FLOW",
+      "aggregationDelay": 120,
+      "slideBy": 30
+    },
+    {
+      "id": "2002",
+      "policyId": "1001",
+      "name": "[migrate-test] order-service p95 latency anomaly",
+      "description": "order-service p95 latency deviates above its learned baseline.",
+      "enabled": true,
+      "type": "BASELINE",
+      "nrql": "SELECT percentile(duration, 95) FROM Transaction WHERE appName = 'order-service'",
+      "terms": [
+        {
+          "priority": "CRITICAL",
+          "operator": "ABOVE",
+          "value": 3,
+          "thresholdDuration": 600,
+          "thresholdOccurrences": "ALL"
+        },
+        {
+          "priority": "WARNING",
+          "operator": "ABOVE",
+          "value": 2,
+          "thresholdDuration": 600,
+          "thresholdOccurrences": "ALL"
+        }
+      ],
+      "aggregationWindow": 300,
+      "aggregationMethod": "EVENT_FLOW",
+      "aggregationDelay": 120,
+      "baselineDirection": "UPPER_ONLY"
+    },
+    {
+      "id": "2003",
+      "policyId": "1001",
+      "name": "[migrate-test] order-service Apdex low",
+      "description": "Apdex (T=0.5s) of order-service dropped.",
+      "enabled": true,
+      "type": "STATIC",
+      "nrql": "SELECT apdex(duration, t: 0.5) FROM Transaction WHERE appName = 'order-service'",
+      "terms": [
+        {
+          "priority": "CRITICAL",
+          "operator": "BELOW",
+          "value": 0.7,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "ALL"
+        },
+        {
+          "priority": "WARNING",
+          "operator": "BELOW",
+          "value": 0.85,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "ALL"
+        }
+      ],
+      "aggregationWindow": 60,
+      "aggregationMethod": "EVENT_FLOW",
+      "aggregationDelay": 120
+    },
+    {
+      "id": "2004",
+      "policyId": "1002",
+      "name": "[migrate-test] api-gateway error rate",
+      "description": "Percentage of failed transactions in api-gateway.",
+      "enabled": true,
+      "type": "STATIC",
+      "nrql": "SELECT percentage(count(*), WHERE error IS true) FROM Transaction WHERE appName = 'api-gateway'",
+      "terms": [
+        {
+          "priority": "CRITICAL",
+          "operator": "ABOVE",
+          "value": 5,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "ALL"
+        },
+        {
+          "priority": "WARNING",
+          "operator": "ABOVE",
+          "value": 2,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "ALL"
+        }
+      ],
+      "aggregationWindow": 60,
+      "aggregationMethod": "EVENT_FLOW",
+      "aggregationDelay": 120
+    },
+    {
+      "id": "2005",
+      "policyId": "1002",
+      "name": "[migrate-test] order-service error rate",
+      "description": "Percentage of failed transactions in order-service.",
+      "enabled": true,
+      "type": "STATIC",
+      "nrql": "SELECT percentage(count(*), WHERE error IS true) FROM Transaction WHERE appName = 'order-service'",
+      "terms": [
+        {
+          "priority": "CRITICAL",
+          "operator": "ABOVE",
+          "value": 5,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "ALL"
+        },
+        {
+          "priority": "WARNING",
+          "operator": "ABOVE",
+          "value": 2,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "ALL"
+        }
+      ],
+      "aggregationWindow": 60,
+      "aggregationMethod": "EVENT_FLOW",
+      "aggregationDelay": 120
+    },
+    {
+      "id": "2006",
+      "policyId": "1002",
+      "name": "[migrate-test] pricing-service error rate",
+      "description": "Percentage of failed transactions in pricing-service.",
+      "enabled": true,
+      "type": "STATIC",
+      "nrql": "SELECT percentage(count(*), WHERE error IS true) FROM Transaction WHERE appName = 'pricing-service'",
+      "terms": [
+        {
+          "priority": "CRITICAL",
+          "operator": "ABOVE",
+          "value": 2,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "ALL"
+        },
+        {
+          "priority": "WARNING",
+          "operator": "ABOVE",
+          "value": 1,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "ALL"
+        }
+      ],
+      "aggregationWindow": 60,
+      "aggregationMethod": "EVENT_FLOW",
+      "aggregationDelay": 120
+    },
+    {
+      "id": "2007",
+      "policyId": "1002",
+      "name": "[migrate-test] inventory-service stopped reporting",
+      "description": "No transactions received from inventory-service.",
+      "enabled": true,
+      "type": "STATIC",
+      "nrql": "SELECT count(*) FROM Transaction WHERE appName = 'inventory-service'",
+      "terms": [
+        {
+          "priority": "CRITICAL",
+          "operator": "BELOW",
+          "value": 1,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "ALL"
+        }
+      ],
+      "aggregationWindow": 60,
+      "aggregationMethod": "EVENT_FLOW",
+      "aggregationDelay": 120,
+      "expirationDuration": 300,
+      "openViolationOnExpiration": true
+    },
+    {
+      "id": "2008",
+      "policyId": "1003",
+      "name": "[migrate-test] host CPU high",
+      "description": "CPU utilisation on localhost hosts.",
+      "enabled": true,
+      "type": "STATIC",
+      "nrql": "SELECT average(cpuPercent) FROM SystemSample WHERE hostname LIKE '%localhost%' FACET hostname",
+      "terms": [
+        {
+          "priority": "CRITICAL",
+          "operator": "ABOVE",
+          "value": 90,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "ALL"
+        },
+        {
+          "priority": "WARNING",
+          "operator": "ABOVE",
+          "value": 80,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "ALL"
+        }
+      ],
+      "aggregationWindow": 60,
+      "aggregationMethod": "EVENT_FLOW",
+      "aggregationDelay": 120
+    },
+    {
+      "id": "2009",
+      "policyId": "1003",
+      "name": "[migrate-test] host disk usage high",
+      "description": "Disk usage per mount point on localhost hosts.",
+      "enabled": true,
+      "type": "STATIC",
+      "nrql": "SELECT max(diskUsedPercent) FROM StorageSample WHERE hostname LIKE '%localhost%' FACET hostname, mountPoint",
+      "terms": [
+        {
+          "priority": "CRITICAL",
+          "operator": "ABOVE",
+          "value": 95,
+          "thresholdDuration": 600,
+          "thresholdOccurrences": "ALL"
+        },
+        {
+          "priority": "WARNING",
+          "operator": "ABOVE",
+          "value": 85,
+          "thresholdDuration": 600,
+          "thresholdOccurrences": "ALL"
+        }
+      ],
+      "aggregationWindow": 300,
+      "aggregationMethod": "EVENT_FLOW",
+      "aggregationDelay": 120
+    },
+    {
+      "id": "2010",
+      "policyId": "1003",
+      "name": "[migrate-test] host stopped reporting",
+      "description": "No SystemSample data from localhost hosts.",
+      "enabled": true,
+      "type": "STATIC",
+      "nrql": "SELECT count(*) FROM SystemSample WHERE hostname LIKE '%localhost%'",
+      "terms": [
+        {
+          "priority": "CRITICAL",
+          "operator": "BELOW",
+          "value": 1,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "ALL"
+        }
+      ],
+      "aggregationWindow": 60,
+      "aggregationMethod": "EVENT_FLOW",
+      "aggregationDelay": 120,
+      "expirationDuration": 600,
+      "openViolationOnExpiration": true
+    },
+    {
+      "id": "2011",
+      "policyId": "1004",
+      "name": "[migrate-test] error log count",
+      "description": "ERROR/FATAL log lines across the storefront services.",
+      "enabled": true,
+      "type": "STATIC",
+      "nrql": "SELECT count(*) FROM Log WHERE entity.name IN ('api-gateway', 'order-service', 'inventory-service', 'pricing-service', 'notification-service') AND level IN ('ERROR', 'FATAL')",
+      "terms": [
+        {
+          "priority": "CRITICAL",
+          "operator": "ABOVE",
+          "value": 100,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "AT_LEAST_ONCE"
+        },
+        {
+          "priority": "WARNING",
+          "operator": "ABOVE",
+          "value": 25,
+          "thresholdDuration": 300,
+          "thresholdOccurrences": "AT_LEAST_ONCE"
+        }
+      ],
+      "aggregationWindow": 300,
+      "aggregationMethod": "EVENT_TIMER",
+      "aggregationTimer": 60
+    },
+    {
+      "id": "2012",
+      "policyId": "1004",
+      "name": "[migrate-test] storefront-web JS error anomaly",
+      "description": "JavaScript error volume in storefront-web deviates from baseline.",
+      "enabled": true,
+      "type": "BASELINE",
+      "nrql": "SELECT count(*) FROM JavaScriptError WHERE appName = 'storefront-web'",
+      "terms": [
+        {
+          "priority": "CRITICAL",
+          "operator": "ABOVE",
+          "value": 4,
+          "thresholdDuration": 600,
+          "thresholdOccurrences": "ALL"
+        }
+      ],
+      "aggregationWindow": 300,
+      "aggregationMethod": "EVENT_FLOW",
+      "aggregationDelay": 120,
+      "baselineDirection": "UPPER_ONLY"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "w1",
+      "name": "Route 1",
+      "enabled": true,
+      "policyIds": [
+        "1001"
+      ],
+      "targetIds": [
+        "d1",
+        "d2"
+      ]
+    },
+    {
+      "id": "w2",
+      "name": "Route 2",
+      "enabled": true,
+      "policyIds": [
+        "1002"
+      ],
+      "targetIds": [
+        "d1",
+        "d2"
+      ]
+    },
+    {
+      "id": "w3",
+      "name": "Route 3",
+      "enabled": true,
+      "policyIds": [
+        "1003"
+      ],
+      "targetIds": [
+        "d1",
+        "d2"
+      ]
+    },
+    {
+      "id": "w4",
+      "name": "Route 4",
+      "enabled": true,
+      "policyIds": [
+        "1004"
+      ],
+      "targetIds": [
+        "d1",
+        "d2"
+      ]
+    }
+  ],
+  "destinations": [
+    {
+      "id": "d1",
+      "name": "[migrate-test] Email - QA",
+      "kind": "EMAIL",
+      "address": "qa@example.invalid"
+    },
+    {
+      "id": "d2",
+      "name": "[migrate-test] Webhook - dummy",
+      "kind": "WEBHOOK",
+      "address": "https://example.invalid/hook"
+    }
+  ]
+}

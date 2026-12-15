@@ -1,0 +1,16 @@
+{
+  "id": "5007",
+  "policyId": "100",
+  "name": "order-service p95 latency anomaly",
+  "enabled": true,
+  "type": "BASELINE",
+  "nrql": "SELECT percentile(duration, 95) FROM Transaction WHERE appName = 'order-service'",
+  "terms": [
+    {"priority": "CRITICAL", "operator": "ABOVE", "value": 3, "thresholdDuration": 600, "thresholdOccurrences": "ALL"},
+    {"priority": "WARNING", "operator": "ABOVE", "value": 2, "thresholdDuration": 600, "thresholdOccurrences": "ALL"}
+  ],
+  "aggregationWindow": 300,
+  "aggregationMethod": "EVENT_FLOW",
+  "aggregationDelay": 120,
+  "baselineDirection": "UPPER_ONLY"
+}

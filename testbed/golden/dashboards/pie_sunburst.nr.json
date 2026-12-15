@@ -1,0 +1,19 @@
+{
+  "id": "g-pie_sunburst",
+  "title": "Transactions by service",
+  "visualization": "viz.pie",
+  "layout": {
+    "column": 1,
+    "row": 1,
+    "width": 6,
+    "height": 3
+  },
+  "queries": [
+    {
+      "accountIds": [
+        1
+      ],
+      "nrql": "SELECT count(*) FROM Transaction WHERE appName IN ('api-gateway', 'order-service') FACET appName SINCE 1 hour ago"
+    }
+  ]
+}
