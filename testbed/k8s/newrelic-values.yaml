@@ -1,0 +1,32 @@
+# New Relic Kubernetes integration (nri-bundle) for the local Docker Desktop cluster (o11y-lab).
+# The license key comes from the Secret "newrelic-license" (key license); no key is in this file.
+global:
+  cluster: o11y-lab
+  customSecretName: newrelic-license
+  customSecretLicenseKey: license
+  lowDataMode: false
+  privileged: true
+
+newrelic-infrastructure:
+  enabled: true
+  privileged: true
+  hostNetwork: true   # NetworkSample must read the node's interfaces, not the agent pod's own eth0
+                      # (only here: global hostNetwork makes nri-kube-events clash on ports)
+nri-metadata-injection:
+  enabled: false   # only labels app pods for APM; its cert job image (registry.k8s.io) would not pull here
+kube-state-metrics:
+  enabled: true
+nri-kube-events:
+  enabled: true
+newrelic-logging:
+  enabled: false
+newrelic-prometheus-agent:
+  enabled: false
+newrelic-pixie:
+  enabled: false
+pixie-chart:
+  enabled: false
+newrelic-k8s-metrics-adapter:
+  enabled: false
+k8s-agents-operator:
+  enabled: false

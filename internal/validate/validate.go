@@ -238,7 +238,7 @@ func (r *runner) alert(ctx context.Context, a tdd.Result) Item {
 	kind := aggKind(a.NRQL)
 	var ddv *float64
 	if len(pts) > 0 {
-		v := mean(pts)
+		v := foldPoints(pts, a.NRQL)
 		switch kind {
 		case kindCount:
 			v = sum(pts)
@@ -290,7 +290,7 @@ func (r *runner) widget(ctx context.Context, parent string, w tdd.WidgetResult) 
 		}
 		var ddv *float64
 		if len(pts) > 0 {
-			v := mean(pts)
+			v := foldPoints(pts, it.NRQL)
 			ddv = &v
 		}
 		return r.finish(ctx, it, it.NRQL, ddv, aggKind(it.NRQL))

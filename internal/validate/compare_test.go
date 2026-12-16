@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"o11y-migrate/internal/datadog"
+	"o11y-migrate/internal/mapping"
 	tdd "o11y-migrate/internal/translate/datadog"
 )
 
@@ -388,6 +389,42 @@ func TestParseScalarGroups(t *testing.T) {
 	}
 }
 
+func TestNormKeyMatchesDatadogTagValues(t *testing.T) {
+	pairs := [][2]string{
+		{"VMware Network Adapter VMnet1", "vmware_network_adapter_vmnet1"},
+		{"Wi-Fi", "wi-fi"},
+		{"vEthernet (WSL (Hyper-V firewall))", "vethernet_wsl_hyper-v_firewall"},
+		{"C:", "c:"},
+	}
+	for _, p := range pairs {
+		if a, b := normKey([]string{p[0]}), normKey([]string{p[1]}); a != b {
+			t.Errorf("normKey(%q) = %q, normKey(%q) = %q: must join", p[0], a, p[1], b)
+		}
+	}
+	if got := normKey([]string{"  (Wi-Fi) ", "C:"}); got != "wi_fi\x1fc" {
+		t.Errorf("normKey = %q", got)
+	}
+	// different names stay different
+	if normKey([]string{"eth0"}) == normKey([]string{"eth1"}) {
+		t.Error("eth0 and eth1 must not join")
+	}
+}
+
+func TestParseScalarDuplicateTagValuesJoin(t *testing.T) {
+	// a series scoped "device:Wi-Fi,device:wi-fi,host:Crusader" returns the tag twice
+	dup := datadog.ScalarColumn{Name: "device", Type: "group", Values: []any{[]any{"Wi-Fi", "wi-fi"}, []any{"vmware_network_adapter_vmnet1"}}}
+	rows, err := parseScalar(scalarOf(dup, numCol("f", 1, 2)), 1)
+	if err != nil || len(rows) != 2 {
+		t.Fatalf("rows=%+v err=%v", rows, err)
+	}
+	if rows[0].Group[0] != "Wi-Fi" {
+		t.Errorf("duplicate values not folded: %q", rows[0].Group[0])
+	}
+	if normKey(rows[0].Group) != normKey([]string{"Wi-Fi"}) || normKey(rows[1].Group) != normKey([]string{"VMware Network Adapter VMnet1"}) {
+		t.Errorf("keys do not join the New Relic facet values: %q %q", normKey(rows[0].Group), normKey(rows[1].Group))
+	}
+}
+
 func TestBuildDD(t *testing.T) {
 	qs := []any{
 		metricQ("query1", "sum:trace.servlet.request{service:a} by {service,peer.service}"),
@@ -516,5 +553,192 @@ func TestErrorWarningDoesNotExplainOtherColumns(t *testing.T) {
 	}
 	if it.Verdict != VerdictDifferent {
 		t.Errorf("widget verdict = %s", it.Verdict)
+	}
+}
+
+// A widget grouped by mountPoint carries the catalog warning. On Linux the
+// Datadog device tag is the block device, so no group lines up: the unmatched
+// groups are explained by the warning, nothing else.
+func TestMountPointWarningExplainsUnmatchedGroups(t *testing.T) {
+	// the exact text the translator emits from the default catalog
+	st, _ := mapping.MustDefault().Event("StorageSample")
+	mp, _ := st.Attribute("mountPoint")
+	warn := tdd.PrefixWarn + mp.Warn
+	nrql := "SELECT average(diskUsedPercent) FROM StorageSample WHERE hostname = 'h1' FACET mountPoint"
+	def := formulaDef("query_table",
+		[]any{metricQ("query1", "avg:system.disk.in_use{host:h1} by {device}")},
+		[]any{map[string]any{"formula": "(query1 * 100)"}})
+	nr := &fakeNR{rows: []map[string]any{
+		nrFacetRow("/var", map[string]any{"c0": 61.0}),
+		nrFacetRow("/home", map[string]any{"c0": 40.0}),
+	}}
+	dd := &fakeDD{scalar: scalarOf(groupCol("device", "/dev/sda1", "overlay"), numCol("f", 61, 40))}
+
+	items, _ := Run(context.Background(), nil, widgetsOf([]string{nrql}, def, warn), nr, dd, fixedOpts())
+	it := items[0]
+	if it.Verdict != VerdictExplained || len(it.Series) != 4 {
+		t.Fatalf("with the warning: %s, %d series: %+v", it.Verdict, len(it.Series), it.Series)
+	}
+	if !strings.Contains(it.Detail, "use_mount: true") {
+		t.Errorf("detail = %q", it.Detail)
+	}
+	for _, s := range it.Series {
+		if s.Verdict != VerdictExplained || !strings.Contains(s.Note, "mount point is not Datadog's device tag") {
+			t.Errorf("series %+v", s)
+		}
+	}
+	// the same groups without the warning are plain no_data
+	items, _ = Run(context.Background(), nil, widgetsOf([]string{nrql}, def), nr, dd, fixedOpts())
+	if items[0].Verdict != VerdictNoData {
+		t.Fatalf("without the warning: %s", items[0].Verdict)
+	}
+	// an unrelated warning does not explain it
+	items, _ = Run(context.Background(), nil, widgetsOf([]string{nrql}, def, "warn: error definitions differ: x"), nr, dd, fixedOpts())
+	if items[0].Verdict != VerdictNoData {
+		t.Fatalf("unrelated warning: %s", items[0].Verdict)
+	}
+	// groups that do line up (Windows) keep their real verdict: the warning explains no value difference
+	nrWin := &fakeNR{rows: []map[string]any{nrFacetRow("C:", map[string]any{"c0": 61.0})}}
+	ddWin := &fakeDD{scalar: scalarOf(groupCol("device", "c:"), numCol("f", 80))}
+	items, _ = Run(context.Background(), nil, widgetsOf([]string{nrql}, def, warn), nrWin, ddWin, fixedOpts())
+	if items[0].Verdict != VerdictDifferent {
+		t.Fatalf("matched group with different values: %s %+v", items[0].Verdict, items[0].Series)
+	}
+}
+
+// New Relic's Linux agent skips lo/veth interfaces; Datadog reports them. Those
+// Datadog-only groups are explained; an interface New Relic has and Datadog
+// lacks is still no_data.
+func TestInterfaceWarningExplainsDatadogOnlyGroups(t *testing.T) {
+	ns, _ := mapping.MustDefault().Event("NetworkSample")
+	in, _ := ns.Attribute("interfaceName")
+	warn := tdd.PrefixWarn + in.Warn
+	nrql := "SELECT average(receiveBytesPerSecond) FROM NetworkSample FACET interfaceName"
+	def := formulaDef("query_table",
+		[]any{metricQ("query1", "avg:system.net.bytes_rcvd{*} by {device}")},
+		[]any{map[string]any{"formula": "query1"}})
+	dd := &fakeDD{scalar: scalarOf(groupCol("device", "eth0", "lo", "veth1a2b"), numCol("f", 100, 50, 7))}
+
+	nr := &fakeNR{rows: []map[string]any{nrFacetRow("eth0", map[string]any{"c0": 100.0})}}
+	items, _ := Run(context.Background(), nil, widgetsOf([]string{nrql}, def, warn), nr, dd, fixedOpts())
+	if it := items[0]; it.Verdict != VerdictExplained || len(it.Series) != 3 {
+		t.Fatalf("Datadog-only interfaces: %s %+v", it.Verdict, it.Series)
+	}
+	nr2 := &fakeNR{rows: []map[string]any{nrFacetRow("eth0", map[string]any{"c0": 100.0}),
+		nrFacetRow("eth1", map[string]any{"c0": 5.0})}}
+	items, _ = Run(context.Background(), nil, widgetsOf([]string{nrql}, def, warn), nr2, dd, fixedOpts())
+	if items[0].Verdict != VerdictNoData {
+		t.Fatalf("interface missing in Datadog must stay no_data: %s", items[0].Verdict)
+	}
+}
+
+// max(cpuPercent) is translated to min:system.cpu.idle with the formula
+// (100 - query1); the scalar request must fold the idle with min, which gives
+// New Relic's maximum.
+func TestDecreasingTransformCompares(t *testing.T) {
+	nrql := "SELECT max(cpuPercent) FROM SystemSample FACET hostname"
+	run := func(q map[string]any) Item {
+		def := formulaDef("toplist", []any{q}, []any{map[string]any{"formula": "(100 - query1)"}})
+		nr := &fakeNR{rows: []map[string]any{nrFacetRow("h1", map[string]any{"c0": 96.8})}}
+		dd := &fakeDD{scalarFn: func(qs, _ []any) *datadog.Scalar {
+			v := 22.8 // the old, inverted translation: 100 - max(idle)
+			if qs[0].(map[string]any)["aggregator"] == "min" {
+				v = 96.8
+			}
+			return scalarOf(groupCol("host", "h1"), numCol("f", v))
+		}}
+		items, _ := Run(context.Background(), nil, widgetsOf([]string{nrql}, def), nr, dd, fixedOpts())
+		return items[0]
+	}
+	// aggregator written by the translator
+	q := metricQ("query1", "min:system.cpu.idle{*} by {host}")
+	q["aggregator"] = "min"
+	if it := run(q); it.Verdict != VerdictMatch {
+		t.Errorf("explicit aggregator: %s %+v", it.Verdict, it.Series)
+	}
+	// aggregator inferred from the query
+	if it := run(metricQ("query1", "min:system.cpu.idle{*} by {host}")); it.Verdict != VerdictMatch {
+		t.Errorf("inferred aggregator: %s %+v", it.Verdict, it.Series)
+	}
+	// the inverted translation is caught
+	if it := run(metricQ("query1", "max:system.cpu.idle{*} by {host}")); it.Verdict != VerdictDifferent {
+		t.Errorf("max:idle should differ from New Relic's max: %s", it.Verdict)
+	}
+}
+
+// A max/min of a sampled infrastructure gauge reads lower in Datadog (15 s
+// averages against New Relic's 5 s samples). The warning explains a differing
+// max/min column and nothing else.
+func TestSampledPeakWarningExplainsMaxMin(t *testing.T) {
+	warn := tdd.PrefixWarn + "peaks of a sampled gauge depend on the agent's sample interval (New Relic samples infrastructure every 5-10 s, the Datadog Agent every 15 s), so short spikes read lower in Datadog; compare with average() or widen the window"
+	maxQ := metricQ("query1", "min:system.cpu.idle{*} by {host}")
+	run := func(nrql string, queries []any, formulas []any, nr *fakeNR, dd *fakeDD, warns ...string) Item {
+		def := formulaDef("toplist", queries, formulas)
+		items, _ := Run(context.Background(), nil, widgetsOf([]string{nrql}, def, warns...), nr, dd, fixedOpts())
+		return items[0]
+	}
+	maxNR := func(v float64) *fakeNR {
+		return &fakeNR{rows: []map[string]any{nrFacetRow("h1", map[string]any{"c0": v})}}
+	}
+	maxDD := func(v float64) *fakeDD { return &fakeDD{scalar: scalarOf(groupCol("host", "h1"), numCol("f", v))} }
+	maxNRQL := "SELECT max(cpuPercent) FROM SystemSample FACET hostname"
+	f := []any{map[string]any{"formula": "(100 - query1)"}}
+
+	// different max + warning -> explained
+	it := run(maxNRQL, []any{maxQ}, f, maxNR(40.4), maxDD(26.9), warn)
+	if it.Verdict != VerdictExplained || len(it.Series) != 1 || it.Series[0].Verdict != VerdictExplained ||
+		!strings.Contains(it.Series[0].Note, "agent sample interval") || !strings.Contains(it.Detail, "peaks of a sampled gauge") {
+		t.Errorf("with the warning: %s %+v (%s)", it.Verdict, it.Series, it.Detail)
+	}
+	// the same without the warning stays different
+	if it := run(maxNRQL, []any{maxQ}, f, maxNR(40.4), maxDD(26.9)); it.Verdict != VerdictDifferent {
+		t.Errorf("without the warning: %s %+v", it.Verdict, it.Series)
+	}
+	// an unrelated warning does not explain it
+	if it := run(maxNRQL, []any{maxQ}, f, maxNR(40.4), maxDD(26.9), tdd.PrefixWarn+"error definitions differ: x"); it.Verdict != VerdictDifferent {
+		t.Errorf("unrelated warning: %s", it.Verdict)
+	}
+	// a matching max stays a match
+	if it := run(maxNRQL, []any{maxQ}, f, maxNR(26.9), maxDD(26.9), warn); it.Verdict != VerdictMatch {
+		t.Errorf("matching max: %s %+v", it.Verdict, it.Series)
+	}
+	// an average column in a widget with the warning is still different
+	avgQ := metricQ("query1", "avg:system.cpu.idle{*} by {host}")
+	if it := run("SELECT average(cpuPercent) FROM SystemSample FACET hostname", []any{avgQ}, f, maxNR(40.4), maxDD(26.9), warn); it.Verdict != VerdictDifferent {
+		t.Errorf("avg column with the warning: %s %+v", it.Verdict, it.Series)
+	}
+	// one widget, two columns: the max is explained, the average is not
+	two := run("SELECT average(cpuPercent), max(cpuPercent) FROM SystemSample FACET hostname",
+		[]any{metricQ("query1", "avg:system.cpu.idle{*} by {host}"), metricQ("query2", "min:system.cpu.idle{*} by {host}")},
+		[]any{map[string]any{"formula": "(100 - query1)"}, map[string]any{"formula": "(100 - query2)"}},
+		&fakeNR{rows: []map[string]any{nrFacetRow("h1", map[string]any{"c0": 40.0, "c1": 40.4})}},
+		&fakeDD{scalar: scalarOf(groupCol("host", "h1"), numCol("f1", 20), numCol("f2", 26.9))}, warn)
+	if len(two.Series) != 2 || two.Series[0].Verdict != VerdictDifferent || two.Series[1].Verdict != VerdictExplained || two.Verdict != VerdictDifferent {
+		t.Errorf("two columns: %s %+v", two.Verdict, two.Series)
+	}
+}
+
+// memoryUsedBytes translates to two queries and the formula (query1 - query2):
+// each query keeps its own scalar aggregator and the request is compared as is.
+func TestMultiMetricWidgetCompares(t *testing.T) {
+	nrql := "SELECT average(memoryUsedBytes) / 1e9 FROM SystemSample FACET hostname"
+	def := formulaDef("toplist",
+		[]any{
+			metricQ("query1", "avg:system.mem.total{*} by {host}"),
+			metricQ("query2", "avg:system.mem.usable{*} by {host}"),
+		},
+		[]any{map[string]any{"formula": "((query1 - query2) / 1000000000)"}})
+	nr := &fakeNR{rows: []map[string]any{nrFacetRow("Crusader", map[string]any{"c0": 4.37})}}
+	dd := &fakeDD{scalar: scalarOf(groupCol("host", "Crusader"), numCol("f", 4.37))}
+	items, _ := Run(context.Background(), nil, widgetsOf([]string{nrql}, def), nr, dd, fixedOpts())
+	if items[0].Verdict != VerdictMatch {
+		t.Fatalf("item = %+v", items[0])
+	}
+	qs := dd.scalarCalls[0][0]
+	if len(qs) != 2 || qs[0].(map[string]any)["aggregator"] != "avg" || qs[1].(map[string]any)["aggregator"] != "avg" {
+		t.Errorf("queries = %v", qs)
+	}
+	if f := dd.scalarCalls[0][1][0].(map[string]any)["formula"]; f != "((query1 - query2) / 1000000000)" {
+		t.Errorf("formula = %v", f)
 	}
 }

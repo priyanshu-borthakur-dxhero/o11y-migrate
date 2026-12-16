@@ -317,12 +317,56 @@ func TestScalarAggregator(t *testing.T) {
 		"p95:trace.x{*} by {service}":                   "percentile",
 		"max:system.cpu.user{*}":                        "max",
 		"min:system.cpu.user{*}":                        "min",
+		"min:system.cpu.idle{*} by {host}":              "min",
+		"avg:system.cpu.idle{*}.rollup(min, 300)":       "min",
 		"avg:trace.x{*}.rollup(sum, 60)":                "sum",
 		"sum:trace.x.hits{service IN (a,b)}.as_count()": "sum",
+		"avg:system.mem.total{*} by {host}":             "avg", // both operands of total - usable
+		"avg:system.mem.usable{*}.rollup(avg, 300)":     "avg",
 	}
 	for q, want := range cases {
 		if got := scalarAggregator(q); got != want {
 			t.Errorf("scalarAggregator(%q) = %s, want %s", q, got, want)
+		}
+	}
+}
+
+// The alert and old-style widget series are the transformed values, so a New
+// Relic max()/min() is the extreme of the points, not their mean.
+func TestAlertFoldsMaxAndMin(t *testing.T) {
+	ctx := context.Background()
+	pts := []datadog.Series{{Points: []float64{10, 96.8, 50}}}
+	a := alertResult("max(last_5m):100 - min:system.cpu.idle{*} > 90", "SELECT max(cpuPercent) FROM SystemSample")
+	items, _ := Run(ctx, []tdd.Result{a}, nil, &fakeNR{rows: []map[string]any{{"max": 96.8}}}, &fakeDD{series: pts}, Options{})
+	if items[0].Verdict != VerdictMatch || items[0].DD == nil || *items[0].DD != 96.8 {
+		t.Fatalf("max alert: %+v", items[0])
+	}
+	a = alertResult("min(last_5m):100 - max:system.cpu.idle{*} > 90", "SELECT min(cpuPercent) FROM SystemSample")
+	items, _ = Run(ctx, []tdd.Result{a}, nil, &fakeNR{rows: []map[string]any{{"min": 10.0}}}, &fakeDD{series: pts}, Options{})
+	if items[0].Verdict != VerdictMatch || items[0].DD == nil || *items[0].DD != 10 {
+		t.Fatalf("min alert: %+v", items[0])
+	}
+	a = alertResult("avg(last_5m):100 - avg:system.cpu.idle{*} > 90", "SELECT average(cpuPercent) FROM SystemSample")
+	items, _ = Run(ctx, []tdd.Result{a}, nil, &fakeNR{rows: []map[string]any{{"average": 52.0}}}, &fakeDD{series: pts}, Options{})
+	if items[0].DD == nil || *items[0].DD < 52 || *items[0].DD > 52.3 {
+		t.Fatalf("avg alert: %+v", items[0])
+	}
+}
+
+// A memory monitor is the arithmetic of two metric queries; the comparison runs
+// it as written (Datadog evaluates the arithmetic) and folds the points.
+func TestAlertWithMetricArithmetic(t *testing.T) {
+	pts := []datadog.Series{{Points: []float64{4.0e9, 4.4e9, 4.2e9}}}
+	for _, q := range []string{
+		"avg(last_5m):avg:system.mem.total{host:x} by {host} - avg:system.mem.usable{host:x} by {host} > 10000000000",
+		"min(last_10m):avg:system.mem.total{*}.rollup(avg, 300) - avg:system.mem.usable{*}.rollup(avg, 300) > 10000000000",
+	} {
+		a := alertResult(q, "SELECT average(memoryUsedBytes) FROM SystemSample")
+		dd := &fakeDD{series: pts}
+		items, _ := Run(context.Background(), []tdd.Result{a}, nil, &fakeNR{rows: []map[string]any{{"average": 4.2e9}}}, dd, Options{})
+		want := strings.TrimSuffix(strings.SplitN(q, ":", 2)[1], " > 10000000000")
+		if items[0].Verdict != VerdictMatch || len(dd.queries) != 1 || dd.queries[0] != want {
+			t.Errorf("%s: item %+v, queried %v, want %q", q, items[0], dd.queries, want)
 		}
 	}
 }

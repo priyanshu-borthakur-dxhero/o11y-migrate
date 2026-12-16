@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -127,15 +128,72 @@ type Event struct {
 // Attribute maps one NR attribute. A dimension has Tag; a measure has Metric
 // (a metric name for apm/infra, a facet for logs/rum).
 type Attribute struct {
-	Tag         string              `yaml:"tag"`
-	Metric      string              `yaml:"metric"`
-	Expr        string              `yaml:"expr"`     // metric transform, {m} is the aggregated metric
+	Tag    string `yaml:"tag"`
+	Metric string `yaml:"metric"`
+	// Metrics makes the attribute an arithmetic of several Datadog metrics: the
+	// map is placeholder name -> metric, and Expr combines the placeholders
+	// ("{total} - {usable}"). Mutually exclusive with Metric and with {m}. Each
+	// metric is queried with the same aggregator, scope and group-by.
+	Metrics map[string]string `yaml:"metrics"`
+	Expr    string            `yaml:"expr"` // metric transform, {m} is the aggregated metric
+	// Decreasing marks an Expr that falls as {m} rises (100 - {m}). New Relic's
+	// max/min of the attribute then are the Datadog metric's min/max, so the
+	// translator swaps max and min on the metric query. Requires Expr.
+	Decreasing bool `yaml:"decreasing"`
+	// Warn is a reason the translator adds (as a warn:) whenever the attribute
+	// is used to filter, group or aggregate.
+	Warn        string              `yaml:"warn"`
 	Multiply    float64             `yaml:"multiply"` // NR value * Multiply = Datadog value
 	Divide      float64             `yaml:"divide"`   // NR value / Divide = Datadog value
 	Unit        string              `yaml:"unit"`
 	Values      map[string][]string `yaml:"values"`
 	DDSQL       string              `yaml:"ddsql"` // DDSQL column
 	Unsupported string              `yaml:"unsupported"`
+}
+
+// placeholderRe matches the {name} placeholders of an Expr.
+var placeholderRe = regexp.MustCompile(`\{([^{}]*)\}`)
+
+var identRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// ExprNames lists the distinct {name} placeholders of expr in order of first
+// appearance.
+func ExprNames(expr string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, m := range placeholderRe.FindAllStringSubmatch(expr, -1) {
+		if !seen[m[1]] {
+			seen[m[1]] = true
+			out = append(out, m[1])
+		}
+	}
+	return out
+}
+
+// Operand is one metric of a multi-metric attribute.
+type Operand struct {
+	Name   string // placeholder name in Expr
+	Metric string // Datadog metric
+}
+
+// Operands returns the metrics of a multi-metric attribute in order of first
+// appearance in Expr; nil for any other attribute.
+func (a *Attribute) Operands() []Operand {
+	if a == nil || len(a.Metrics) == 0 {
+		return nil
+	}
+	var out []Operand
+	for _, n := range ExprNames(a.Expr) {
+		if m, ok := a.Metrics[n]; ok {
+			out = append(out, Operand{Name: n, Metric: m})
+		}
+	}
+	return out
+}
+
+// IsMeasure reports whether the attribute maps to one or several metrics.
+func (a *Attribute) IsMeasure() bool {
+	return a != nil && (a.Metric != "" || len(a.Metrics) > 0)
 }
 
 // ToDD converts an NR-side number to the Datadog unit.
@@ -437,6 +495,71 @@ func (c *Catalog) validateEvent(e *Event) error {
 		}
 		if a.Multiply != 0 && a.Divide != 0 {
 			return fmt.Errorf("mapping: event %q attribute %q: set multiply or divide, not both", e.Name, an)
+		}
+		if a.Decreasing && a.Expr == "" {
+			return fmt.Errorf("mapping: event %q attribute %q: decreasing needs an expr", e.Name, an)
+		}
+		if err := validateExpr(a); err != nil {
+			return fmt.Errorf("mapping: event %q attribute %q: %w", e.Name, an, err)
+		}
+	}
+	return nil
+}
+
+// validateExpr checks metric/metrics/expr: a single-metric expr uses only {m};
+// a multi-metric attribute names every operand under metrics and uses exactly
+// those names in expr.
+func validateExpr(a *Attribute) error {
+	if len(a.Metrics) == 0 {
+		if a.Expr == "" {
+			return nil
+		}
+		names := ExprNames(a.Expr)
+		if len(names) == 0 {
+			return errors.New("expr must contain {m}")
+		}
+		for _, n := range names {
+			if n != "m" {
+				return fmt.Errorf("expr placeholder {%s} needs a metrics map (a single-metric expr only uses {m})", n)
+			}
+		}
+		return nil
+	}
+	if a.Metric != "" {
+		return errors.New("metric and metrics are mutually exclusive")
+	}
+	if a.Tag != "" {
+		return errors.New("a multi-metric attribute is a measure and cannot also have a tag")
+	}
+	if a.Decreasing {
+		return errors.New("decreasing is not supported with metrics")
+	}
+	if a.Expr == "" {
+		return errors.New("metrics needs an expr combining the placeholders")
+	}
+	for n, m := range a.Metrics {
+		switch {
+		case !identRe.MatchString(n):
+			return fmt.Errorf("metrics name %q is not an identifier", n)
+		case n == "m":
+			return errors.New(`metrics name "m" is reserved for the single-metric {m} form`)
+		case m == "":
+			return fmt.Errorf("metrics %q has no metric name", n)
+		}
+	}
+	used := map[string]bool{}
+	for _, n := range ExprNames(a.Expr) {
+		if n == "m" {
+			return errors.New("{m} cannot be used with metrics; use the names listed under metrics")
+		}
+		if _, ok := a.Metrics[n]; !ok {
+			return fmt.Errorf("expr references {%s}, which is not listed under metrics", n)
+		}
+		used[n] = true
+	}
+	for n := range a.Metrics {
+		if !used[n] {
+			return fmt.Errorf("metrics %q is not used in expr", n)
 		}
 	}
 	return nil

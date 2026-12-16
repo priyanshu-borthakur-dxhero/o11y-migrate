@@ -251,6 +251,70 @@ func TestBillboardThresholds(t *testing.T) {
 	}
 }
 
+// The New Relic Terraform provider writes empty default rawConfiguration values.
+// They must not produce a threshold warning or a "settings not carried over" note; real
+// thresholds and real settings still do.
+func TestRawConfigurationDefaults(t *testing.T) {
+	const tfDefault = `{"facet": {}, "legend": {"enabled": true}, "nrqlQueries": [{"accountIds": [1], "query": "SELECT 1"}], "platformOptions": {}, "refreshRate": {"frequency": ""}, "thresholds": {"isLabelVisible": false}, "yAxisLeft": {"zero": false}}`
+	cases := []struct {
+		name       string
+		viz        string
+		raw        string
+		status     Status
+		wantReason []string // substrings that must appear in the reasons
+		noReason   []string // substrings that must not appear
+	}{
+		{"terraform defaults on a line", "viz.line", tfDefault, StatusAuto, nil,
+			[]string{"thresholds are not", "settings not carried over", "refreshRate", "facet"}},
+		{"terraform defaults on a billboard", "viz.billboard", tfDefault, StatusAuto, nil,
+			[]string{"thresholds are not", "settings not carried over"}},
+		{"null thresholds, empty list, empty strings and objects", "viz.line",
+			`{"thresholds": null, "facet": null, "refreshRate": {}, "other": "", "more": [], "nested": {"a": {"b": ""}}}`,
+			StatusAuto, nil, []string{"thresholds are not", "settings not carried over"}},
+		{"empty thresholds list", "viz.line", `{"thresholds": []}`, StatusAuto, nil, []string{"thresholds are not", "settings not carried over"}},
+		{"line thresholds object with an empty list", "viz.line", `{"thresholds": {"isLabelVisible": true, "thresholds": []}}`,
+			StatusAuto, nil, []string{"thresholds are not", "settings not carried over"}},
+		{"facet showOtherSeries false", "viz.line", `{"facet": {"showOtherSeries": false}}`, StatusAuto, nil,
+			[]string{"settings not carried over"}},
+		{"facet showOtherSeries true", "viz.line", `{"facet": {"showOtherSeries": true}}`, StatusAuto,
+			[]string{"settings not carried over: facet"}, nil},
+		{"line thresholds with a real entry", "viz.line",
+			`{"thresholds": {"isLabelVisible": false, "thresholds": [{"from": 100, "to": 200, "name": "slow", "severity": "warning"}]}}`,
+			StatusAutoWarn, []string{"warn: rawConfiguration thresholds are not in the alertSeverity/value form"}, []string{"settings not carried over"}},
+		{"unconvertible threshold list", "viz.billboard", `{"thresholds": [{"alertSeverity": "CRITICAL", "value": "high"}]}`,
+			StatusAutoWarn, []string{"warn: rawConfiguration thresholds are not in the alertSeverity/value form"}, nil},
+		{"non-empty refreshRate", "viz.line", `{"facet": {}, "refreshRate": {"frequency": 60000}, "thresholds": {"isLabelVisible": false}}`,
+			StatusAuto, []string{"note: rawConfiguration settings not carried over: refreshRate"}, []string{"facet", "thresholds are not"}},
+		{"several real settings are all listed", "viz.line", `{"facet": {"showOtherSeries": true}, "refreshRate": {"frequency": 60000}, "legend": {"enabled": true}, "yAxisLeft": {"zero": false}, "platformOptions": {}}`,
+			StatusAuto, []string{"settings not carried over: facet, refreshRate"}, []string{"legend", "yAxisLeft", "platformOptions"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			q := qLatency
+			if c.viz == "viz.billboard" {
+				q = qCount
+			}
+			w := wdg("r", c.viz, "W", q)
+			w.RawConfig = json.RawMessage(c.raw)
+			r := oneWidget(t, w)
+			all := strings.Join(r.Reasons, "\n")
+			if r.Status != c.status {
+				t.Errorf("status = %s, want %s\nreasons: %v", r.Status, c.status, r.Reasons)
+			}
+			for _, s := range c.wantReason {
+				if !strings.Contains(all, s) {
+					t.Errorf("reasons lack %q:\n%s", s, all)
+				}
+			}
+			for _, s := range c.noReason {
+				if strings.Contains(all, s) {
+					t.Errorf("reasons contain %q:\n%s", s, all)
+				}
+			}
+		})
+	}
+}
+
 func TestLayoutMapping(t *testing.T) {
 	d := model.Dashboard{GUID: "G", Name: "D", Pages: []model.Page{{GUID: "P", Name: "p", Widgets: []model.Widget{
 		withLayout(wdg("1", "viz.line", "a", qLatency), 1, 1, 6, 3),
@@ -465,5 +529,204 @@ func TestClosestWidgetSubstitution(t *testing.T) {
 	}
 	if r := oneWidget(t, wdg("y", "viz.scatter", "S", "SELECT count(*) FROM Transaction")); r.Status != StatusManual {
 		t.Errorf("scatter must stay manual, got %s", r.Status)
+	}
+}
+
+// max/min of an attribute whose expr is decreasing (cpuPercent = 100 - idle)
+// swap on the Datadog metric: the New Relic maximum is the metric's minimum.
+func TestDecreasingTransformSwapsExtremes(t *testing.T) {
+	cases := []struct {
+		name, viz, nrql string
+		query           string
+		aggregator      string // "" = no scalar aggregator expected
+		formula         string
+	}{
+		{"toplist max", "viz.bar", "SELECT max(cpuPercent) FROM SystemSample FACET hostname SINCE 1 hour ago",
+			"min:system.cpu.idle{*} by {host}", "min", "(100 - query1)"},
+		{"billboard min", "viz.billboard", "SELECT min(cpuPercent) FROM SystemSample SINCE 1 hour ago",
+			"max:system.cpu.idle{*}", "max", "(100 - query1)"},
+		{"timeseries max", "viz.line", "SELECT max(cpuPercent) FROM SystemSample TIMESERIES 5 minutes SINCE 1 hour ago",
+			"min:system.cpu.idle{*}.rollup(min, 300)", "", "(100 - query1)"},
+		{"timeseries min memory", "viz.line", "SELECT min(memoryUsedPercent) FROM SystemSample TIMESERIES 5 minutes SINCE 1 hour ago",
+			"max:system.mem.pct_usable{*}.rollup(max, 300)", "", "(100 - query1 * 100)"},
+		{"average is unchanged", "viz.bar", "SELECT average(cpuPercent) FROM SystemSample FACET hostname SINCE 1 hour ago",
+			"avg:system.cpu.idle{*} by {host}", "avg", "(100 - query1)"},
+		{"increasing disk is unchanged", "viz.bar", "SELECT max(diskUsedPercent) FROM SystemSample FACET hostname SINCE 1 hour ago",
+			"max:system.disk.in_use{*} by {host}", "max", "(query1 * 100)"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			r := oneWidget(t, wdg("1", c.viz, "W", c.nrql))
+			req := requestOf(t, r)
+			qs, _ := json.Marshal(req["queries"])
+			var queries []map[string]any
+			_ = json.Unmarshal(qs, &queries)
+			if len(queries) != 1 || queries[0]["query"] != c.query {
+				t.Fatalf("queries = %s, want query %q", qs, c.query)
+			}
+			agg, _ := queries[0]["aggregator"].(string)
+			if agg != c.aggregator {
+				t.Errorf("aggregator = %q, want %q", agg, c.aggregator)
+			}
+			fs, _ := json.Marshal(req["formulas"])
+			if !strings.Contains(string(fs), `"formula":"`+c.formula+`"`) {
+				t.Errorf("formulas = %s, want %s", fs, c.formula)
+			}
+		})
+	}
+}
+
+// max/min of an infrastructure gauge carry the sample-interval warning, in
+// dashboards and alerts; average, latest, percentiles and APM data do not.
+func TestSampledPeakWarning(t *testing.T) {
+	const marker = "peaks of a sampled gauge depend on"
+	has := func(reasons []string) bool {
+		for _, r := range reasons {
+			if strings.HasPrefix(r, PrefixWarn) && strings.Contains(r, marker) {
+				return true
+			}
+		}
+		return false
+	}
+	cases := []struct {
+		nrql string
+		warn bool
+	}{
+		{"SELECT max(cpuPercent) FROM SystemSample FACET hostname SINCE 1 hour ago", true},
+		{"SELECT min(cpuPercent) FROM SystemSample FACET hostname SINCE 1 hour ago", true},
+		{"SELECT max(diskUsedPercent) FROM StorageSample FACET hostname SINCE 1 hour ago", true},
+		{"SELECT min(diskUsedPercent) FROM StorageSample FACET hostname SINCE 1 hour ago", true},
+		{"SELECT max(cpuPercent) FROM SystemSample TIMESERIES 5 minutes SINCE 1 hour ago", true},
+		{"SELECT average(cpuPercent) FROM SystemSample FACET hostname SINCE 1 hour ago", false},
+		{"SELECT sum(diskUsedBytes) FROM StorageSample FACET hostname SINCE 1 hour ago", false},
+		{"SELECT latest(cpuPercent) FROM SystemSample FACET hostname SINCE 1 hour ago", false},
+		{"SELECT max(duration) FROM Transaction WHERE appName = 'api-gateway' SINCE 1 hour ago", false},
+		{"SELECT min(duration) FROM Transaction WHERE appName = 'api-gateway' SINCE 1 hour ago", false},
+	}
+	for _, c := range cases {
+		r := oneWidget(t, wdg("1", "viz.bar", "W", c.nrql))
+		if got := has(r.Reasons); got != c.warn {
+			t.Errorf("%s: warning = %v, want %v (%v)", c.nrql, got, c.warn, r.Reasons)
+		}
+		if c.warn && r.Status != StatusAutoWarn {
+			t.Errorf("%s: status = %s, want %s", c.nrql, r.Status, StatusAutoWarn)
+		}
+	}
+	// alerts
+	for _, q := range []string{"max(cpuPercent) FROM SystemSample", "min(cpuPercent) FROM SystemSample", "max(diskUsedPercent) FROM StorageSample", "min(diskUsedPercent) FROM StorageSample"} {
+		r := tr(t, rule("SELECT "+q))
+		if !has(r.Reasons) || r.Status != StatusAutoWarn {
+			t.Errorf("alert %s: status %s, reasons %v", q, r.Status, r.Reasons)
+		}
+	}
+	for _, q := range []string{"average(cpuPercent) FROM SystemSample", "max(duration) FROM Transaction WHERE appName = 'api-gateway'"} {
+		if r := tr(t, rule("SELECT "+q)); has(r.Reasons) {
+			t.Errorf("alert %s: unexpected warning %v", q, r.Reasons)
+		}
+	}
+}
+
+func TestDashboardMountPointWarn(t *testing.T) {
+	r := oneWidget(t, wdg("1", "viz.table", "T", "SELECT latest(diskUsedPercent) FROM StorageSample FACET hostname, mountPoint SINCE 1 hour ago"))
+	all := strings.Join(r.Reasons, "\n")
+	if r.Status != StatusAutoWarn || !strings.Contains(all, "warn: mountPoint maps to Datadog's device tag") {
+		t.Errorf("status = %s, reasons %v", r.Status, r.Reasons)
+	}
+	r = oneWidget(t, wdg("2", "viz.table", "T", "SELECT latest(diskUsedPercent) FROM StorageSample FACET hostname SINCE 1 hour ago"))
+	if strings.Contains(strings.Join(r.Reasons, "\n"), "use_mount") {
+		t.Errorf("unexpected warning without mountPoint: %v", r.Reasons)
+	}
+}
+
+// memoryUsedBytes is an arithmetic of two metrics (total - usable): every
+// operand becomes its own query with the same aggregator, scope and group-by,
+// and the formula composes with the NRQL arithmetic around it.
+func TestMultiMetricAttributeDashboard(t *testing.T) {
+	type q struct{ name, query, aggregator string }
+	cases := []struct {
+		name, viz, nrql string
+		queries         []q
+		formulas        []string
+	}{
+		{"timeseries with outer arithmetic", "viz.line",
+			"SELECT average(memoryUsedBytes) / 1e9 AS 'used GB' FROM SystemSample WHERE hostname IN ('Crusader','docker-desktop') FACET hostname TIMESERIES AUTO",
+			[]q{{"query1", "avg:system.mem.total{host IN (Crusader,docker-desktop)} by {host}", ""},
+				{"query2", "avg:system.mem.usable{host IN (Crusader,docker-desktop)} by {host}", ""}},
+			[]string{"((query1 - query2) / 1000000000)"}},
+		{"timeseries rollup applies to each operand", "viz.line",
+			"SELECT average(memoryUsedBytes) FROM SystemSample TIMESERIES 5 minutes SINCE 1 hour ago",
+			[]q{{"query1", "avg:system.mem.total{*}.rollup(avg, 300)", ""}, {"query2", "avg:system.mem.usable{*}.rollup(avg, 300)", ""}},
+			[]string{"(query1 - query2)"}},
+		{"billboard latest reads both with last", "viz.billboard",
+			"SELECT latest(memoryUsedBytes) FROM SystemSample WHERE hostname = 'Crusader' SINCE 1 hour ago",
+			[]q{{"query1", "avg:system.mem.total{host:Crusader}", "last"}, {"query2", "avg:system.mem.usable{host:Crusader}", "last"}},
+			[]string{"(query1 - query2)"}},
+		{"billboard average", "viz.billboard",
+			"SELECT average(memoryUsedBytes) FROM SystemSample SINCE 1 hour ago",
+			[]q{{"query1", "avg:system.mem.total{*}", "avg"}, {"query2", "avg:system.mem.usable{*}", "avg"}},
+			[]string{"(query1 - query2)"}},
+		{"sum distributes", "viz.billboard",
+			"SELECT sum(memoryUsedBytes) FROM SystemSample SINCE 1 hour ago",
+			[]q{{"query1", "sum:system.mem.total{*}", "sum"}, {"query2", "sum:system.mem.usable{*}", "sum"}},
+			[]string{"(query1 - query2)"}},
+		// numbering stays right when several SELECT items add queries
+		{"two select items", "viz.line",
+			"SELECT average(memoryUsedBytes) / 1e9 AS 'GB', average(cpuPercent), average(memoryTotalBytes) FROM SystemSample FACET hostname TIMESERIES AUTO",
+			[]q{{"query1", "avg:system.mem.total{*} by {host}", ""}, {"query2", "avg:system.mem.usable{*} by {host}", ""},
+				{"query3", "avg:system.cpu.idle{*} by {host}", ""}, {"query4", "avg:system.mem.total{*} by {host}", ""}},
+			[]string{"((query1 - query2) / 1000000000)", "(100 - query3)", "query4"}},
+		{"cpu before memory", "viz.line",
+			"SELECT average(cpuPercent), average(memoryUsedBytes) FROM SystemSample FACET hostname TIMESERIES AUTO",
+			[]q{{"query1", "avg:system.cpu.idle{*} by {host}", ""}, {"query2", "avg:system.mem.total{*} by {host}", ""}, {"query3", "avg:system.mem.usable{*} by {host}", ""}},
+			[]string{"(100 - query1)", "(query2 - query3)"}},
+		{"used as a share of total", "viz.line",
+			"SELECT average(memoryUsedBytes) / average(memoryTotalBytes) * 100 FROM SystemSample TIMESERIES AUTO",
+			[]q{{"query1", "avg:system.mem.total{*}", ""}, {"query2", "avg:system.mem.usable{*}", ""}, {"query3", "avg:system.mem.total{*}", ""}},
+			[]string{"(((query1 - query2) / query3) * 100)"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			r := oneWidget(t, wdg("1", c.viz, "W", c.nrql))
+			if r.Status != StatusAuto && r.Status != StatusAutoWarn {
+				t.Fatalf("status = %s: %v", r.Status, r.Reasons)
+			}
+			req := requestOf(t, r)
+			qb, _ := json.Marshal(req["queries"])
+			var queries []map[string]any
+			_ = json.Unmarshal(qb, &queries)
+			if len(queries) != len(c.queries) {
+				t.Fatalf("queries = %s, want %d", qb, len(c.queries))
+			}
+			for i, want := range c.queries {
+				got := queries[i]
+				agg, _ := got["aggregator"].(string)
+				if got["name"] != want.name || got["query"] != want.query || agg != want.aggregator {
+					t.Errorf("query %d = %v, want %+v", i+1, got, want)
+				}
+			}
+			fb, _ := json.Marshal(req["formulas"])
+			var formulas []map[string]any
+			_ = json.Unmarshal(fb, &formulas)
+			if len(formulas) != len(c.formulas) {
+				t.Fatalf("formulas = %s, want %v", fb, c.formulas)
+			}
+			for i, want := range c.formulas {
+				if formulas[i]["formula"] != want {
+					t.Errorf("formula %d = %v, want %s", i+1, formulas[i]["formula"], want)
+				}
+			}
+		})
+	}
+}
+
+// max/min of an arithmetic of metrics is not the arithmetic of the max/min, so
+// it is refused instead of translated into a plausible wrong number.
+func TestMultiMetricAttributeExtremesAreManual(t *testing.T) {
+	for _, fn := range []string{"max", "min"} {
+		r := oneWidget(t, wdg("1", "viz.billboard", "W", "SELECT "+fn+"(memoryUsedBytes) FROM SystemSample SINCE 1 hour ago"))
+		all := strings.Join(r.Reasons, "\n")
+		if r.Status != StatusManual || !strings.Contains(all, "several metrics") || !strings.Contains(all, "system.mem.total, system.mem.usable") {
+			t.Errorf("%s: status = %s, reasons %v", fn, r.Status, r.Reasons)
+		}
 	}
 }

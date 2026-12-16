@@ -68,13 +68,53 @@ func parseRaw(raw json.RawMessage) (rawCfg, []string) {
 	if typed.PlatformOptions != nil {
 		cfg.IgnoreTimeRange = typed.PlatformOptions.IgnoreTimeRange
 	}
-	if len(typed.Thresholds) > 0 && string(typed.Thresholds) != "null" {
-		if err := json.Unmarshal(typed.Thresholds, &cfg.Thresholds); err != nil {
-			notes = append(notes, PrefixWarn+"rawConfiguration thresholds are not in the alertSeverity/value form and were not converted")
-			delete(cfg.keys, "thresholds")
-		}
+	var lost bool
+	cfg.Thresholds, lost = parseThresholds(typed.Thresholds)
+	if lost {
+		notes = append(notes, PrefixWarn+"rawConfiguration thresholds are not in the alertSeverity/value form and were not converted")
+		delete(cfg.keys, "thresholds")
 	}
 	return cfg, notes
+}
+
+// parseThresholds reads rawConfiguration.thresholds. Billboards and tables use a
+// list of {alertSeverity, value}. Line charts use an object
+// {"isLabelVisible": bool, "thresholds": [...]} whose list is empty when the
+// widget has no thresholds (the Terraform provider writes only isLabelVisible).
+// lost is true only when real threshold entries exist that cannot be converted;
+// an absent, null, empty or entry-less value means "no thresholds".
+func parseThresholds(raw json.RawMessage) (th []rawThreshold, lost bool) {
+	raw = json.RawMessage(strings.TrimSpace(string(raw)))
+	if len(raw) == 0 || string(raw) == "null" {
+		return nil, false
+	}
+	switch raw[0] {
+	case '[':
+		if err := json.Unmarshal(raw, &th); err != nil {
+			var generic []json.RawMessage
+			if json.Unmarshal(raw, &generic) == nil && len(generic) == 0 {
+				return nil, false
+			}
+			return nil, true
+		}
+		return th, false
+	case '{':
+		var obj struct {
+			Thresholds json.RawMessage `json:"thresholds"`
+		}
+		if err := json.Unmarshal(raw, &obj); err != nil {
+			return nil, true
+		}
+		var entries []json.RawMessage
+		if len(obj.Thresholds) > 0 && string(obj.Thresholds) != "null" {
+			if err := json.Unmarshal(obj.Thresholds, &entries); err != nil {
+				return nil, true
+			}
+		}
+		// The line-chart entries ({from, to, name, severity}) are not converted.
+		return nil, len(entries) > 0
+	}
+	return nil, true
 }
 
 // handledRawKeys are the rawConfiguration keys this tool translates.
@@ -83,11 +123,55 @@ var handledRawKeys = map[string]bool{"nrqlQueries": true, "text": true, "thresho
 func (cfg rawCfg) unhandled() []string {
 	var out []string
 	for _, k := range sortedKeys(cfg.keys) {
-		if !handledRawKeys[k] {
+		if !handledRawKeys[k] && !isDefaultSetting(k, cfg.keys[k]) {
 			out = append(out, k)
 		}
 	}
 	return out
+}
+
+// isDefaultSetting reports whether a rawConfiguration value is the empty default
+// the New Relic Terraform provider writes (null, "", {}, [], {"frequency": ""},
+// facet {"showOtherSeries": false}) and so carries no setting.
+func isDefaultSetting(key string, raw json.RawMessage) bool {
+	var v any
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return false
+	}
+	if key == "facet" {
+		if m, ok := v.(map[string]any); ok {
+			if b, ok := m["showOtherSeries"].(bool); ok && !b {
+				delete(m, "showOtherSeries")
+			}
+		}
+	}
+	return emptyValue(v)
+}
+
+// emptyValue is true for null, "", {}, [] and for objects or arrays that hold
+// only such values.
+func emptyValue(v any) bool {
+	switch x := v.(type) {
+	case nil:
+		return true
+	case string:
+		return x == ""
+	case map[string]any:
+		for _, e := range x {
+			if !emptyValue(e) {
+				return false
+			}
+		}
+		return true
+	case []any:
+		for _, e := range x {
+			if !emptyValue(e) {
+				return false
+			}
+		}
+		return true
+	}
+	return false
 }
 
 // widget translates one New Relic widget.

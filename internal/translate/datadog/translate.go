@@ -28,11 +28,20 @@ type signal struct {
 	// over the window gives a meaningless number.
 	ratioNum, ratioDen string
 
-	// base and exprTmpl are set when body wraps a transform around one metric
-	// query (infra attributes with an expr, e.g. "100 - {m}"). Dashboards need
-	// the bare metric query plus the transform as a formula.
-	base     string
+	// operands and exprTmpl are set for infra attributes: operands are the bare
+	// metric queries (one for a single metric, named "m"; several for an
+	// attribute with metrics) and exprTmpl is the transform over their {name}
+	// placeholders ("100 - {m}", "{total} - {usable}"; empty = the one operand
+	// as is). Dashboards need the bare queries plus the transform as a formula;
+	// monitors need each operand rolled up on its own.
+	operands []operand
 	exprTmpl string
+
+	// decreasing is set when exprTmpl falls as the metric rises (100 - {m}): the
+	// metric query then carries the opposite extreme (min: for a New Relic max),
+	// and so must any rollup or scalar aggregator applied to it. timeAgg stays
+	// the New Relic function: it is applied to the transformed series.
+	decreasing bool
 
 	// weightedSum and weightedHits are set for average() of a trace duration
 	// distribution. A monitor evaluates the plain avg: body, but a dashboard
@@ -54,6 +63,22 @@ type signal struct {
 	// semantics (heartbeat). nil means anything goes.
 	check func(cmp string, v float64) error
 	desc  string // short human description for the message
+}
+
+// operand is one metric query of a signal; name is its {placeholder} in exprTmpl.
+type operand struct{ name, query string }
+
+// expand renders exprTmpl with every {name} replaced by f(operand). Replacement
+// is simultaneous, so braces inside a replacement (scope "{host:x}") are safe.
+func (s *signal) expand(f func(operand) string) string {
+	if s.exprTmpl == "" {
+		return ""
+	}
+	pairs := make([]string, 0, 2*len(s.operands))
+	for _, o := range s.operands {
+		pairs = append(pairs, "{"+o.name+"}", f(o))
+	}
+	return strings.NewReplacer(pairs...).Replace(s.exprTmpl)
 }
 
 func (s *signal) convert(v float64) float64 {

@@ -102,7 +102,7 @@ func isTrue(e nrql.Expr) bool {
 }
 
 // metricAttr finds an attribute usable as a metric tag.
-func metricTag(ev *mapping.Event, name string) (string, error) {
+func (b *builder) metricTag(ev *mapping.Event, name string) (string, error) {
 	a, ok := ev.Attribute(name)
 	if !ok {
 		return "", cannot("attribute %q of %s is not in the mapping catalog", name, ev.Name)
@@ -112,6 +112,9 @@ func metricTag(ev *mapping.Event, name string) (string, error) {
 	}
 	if a.Tag == "" {
 		return "", cannot("attribute %q of %s is a measure, not a tag, so it cannot filter or group a metric monitor", name, ev.Name)
+	}
+	if a.Warn != "" {
+		b.warn("%s", a.Warn)
 	}
 	return a.Tag, nil
 }
@@ -151,7 +154,7 @@ func (b *builder) whereTerms(e nrql.Expr, ev *mapping.Event) (terms []scopeTerm,
 			if !lit {
 				return nil, false, cannot("comparison of %s with a non-literal", id.Name)
 			}
-			tag, terr := metricTag(ev, id.Name)
+			tag, terr := b.metricTag(ev, id.Name)
 			if terr != nil {
 				return nil, false, terr
 			}
@@ -160,12 +163,13 @@ func (b *builder) whereTerms(e nrql.Expr, ev *mapping.Event) (terms []scopeTerm,
 				if !tagValueRe.MatchString(val) {
 					return nil, false, cannot("value %q cannot be written in a metric tag scope", val)
 				}
-				terms = append(terms, scopeTerm{tag: tag, neg: x.Op == "!=", vals: []string{val}})
+				terms = append(terms, scopeTerm{tag: tag, neg: x.Op == "!=", vals: []string{scopeValue(tag, val)}})
 			case "LIKE", "NOT LIKE":
 				pat := strings.ReplaceAll(val, "%", "*")
 				if !tagValueRe.MatchString(pat) {
 					return nil, false, cannot("LIKE pattern %q cannot be written as a tag wildcard", val)
 				}
+				pat = scopeValue(tag, pat)
 				terms = append(terms, scopeTerm{tag: tag, neg: x.Op == "NOT LIKE", vals: []string{pat}})
 			default:
 				return nil, false, cannot("operator %s on %s has no tag-scope equivalent", x.Op, id.Name)
@@ -175,7 +179,7 @@ func (b *builder) whereTerms(e nrql.Expr, ev *mapping.Event) (terms []scopeTerm,
 			if !ok || x.Subquery != nil {
 				return nil, false, cannot("IN with a subquery or expression has no tag-scope equivalent")
 			}
-			tag, terr := metricTag(ev, id.Name)
+			tag, terr := b.metricTag(ev, id.Name)
 			if terr != nil {
 				return nil, false, terr
 			}
@@ -185,7 +189,7 @@ func (b *builder) whereTerms(e nrql.Expr, ev *mapping.Event) (terms []scopeTerm,
 				if !lit || !tagValueRe.MatchString(s) {
 					return nil, false, cannot("IN value %s cannot be written in a metric tag scope", nrql.ExprString(v))
 				}
-				vals = append(vals, s)
+				vals = append(vals, scopeValue(tag, s))
 			}
 			terms = append(terms, scopeTerm{tag: tag, neg: x.Not, in: true, vals: vals})
 		default:
@@ -193,6 +197,17 @@ func (b *builder) whereTerms(e nrql.Expr, ev *mapping.Event) (terms []scopeTerm,
 		}
 	}
 	return terms, errFlag, nil
+}
+
+// scopeValue lowercases a tag value the way Datadog stores it. Datadog
+// lowercases metric tag values at ingest (device "C:" is stored as "c:"), but the
+// host tag keeps the case the host reported ("Crusader"), and its filters are
+// case-sensitive, so host values are left alone.
+func scopeValue(tag, v string) string {
+	if tag == "host" {
+		return v
+	}
+	return strings.ToLower(v)
 }
 
 func renderScope(terms []scopeTerm) string {
@@ -264,7 +279,7 @@ func (b *builder) facetTags(q *nrql.Query, ev *mapping.Event) ([]string, error) 
 		if !ok {
 			return nil, cannot("FACET %s is not a plain attribute", nrql.ExprString(f.Expr))
 		}
-		tag, err := metricTag(ev, id.Name)
+		tag, err := b.metricTag(ev, id.Name)
 		if err != nil {
 			return nil, err
 		}
@@ -582,10 +597,29 @@ func (b *builder) infraAgg(call *nrql.Call, agg *mapping.Aggregation, ev *mappin
 	if attr.Unsupported != "" {
 		return nil, cannot("attribute %q of %s: %s", id.Name, ev.Name, attr.Unsupported)
 	}
-	if attr.Metric == "" {
+	if !attr.IsMeasure() {
 		return nil, cannot("attribute %q of %s is a tag, not a measure", id.Name, ev.Name)
 	}
-	m := fmt.Sprintf("%s:%s%s%s", agg.Space, attr.Metric, scope, gs)
+	if ops := attr.Operands(); len(ops) > 0 {
+		return b.multiMetricAgg(call, agg, id.Name, attr, ops, scope, gs)
+	}
+	// A decreasing transform (100 - idle) turns the New Relic maximum into the
+	// minimum of the Datadog metric and the reverse, so the space aggregator is
+	// swapped. The monitor's outer time aggregator is applied to the transformed
+	// series, so it keeps the New Relic function; the rollup inside the metric
+	// query is swapped by the callers (see signal.decreasing).
+	decreasing := attr.Decreasing && attr.Expr != ""
+	space := agg.Space
+	if decreasing {
+		if sw := flipExtreme(space); sw != space {
+			space = sw
+			b.note("%s(%s) is %s over %s, a decreasing transform, so the metric is aggregated with %s: instead of %s:", call.Name, id.Name, strings.ReplaceAll(attr.Expr, "{m}", attr.Metric), attr.Metric, space, agg.Space)
+		}
+	}
+	if agg.Space == "max" || agg.Space == "min" {
+		b.warn("%s", warnSampledPeak)
+	}
+	m := fmt.Sprintf("%s:%s%s%s", space, attr.Metric, scope, gs)
 	body := m
 	anomaly := m
 	if attr.Expr != "" {
@@ -595,8 +629,51 @@ func (b *builder) infraAgg(call *nrql.Call, agg *mapping.Aggregation, ev *mappin
 	return &signal{
 		monType: "query alert", timeAgg: agg.Time, body: body, anomalyBody: anomaly,
 		conv: attr.ToDD, desc: fmt.Sprintf("%s of %s", call.Name, id.Name),
-		base: m, exprTmpl: attr.Expr,
+		operands: []operand{{name: "m", query: m}}, exprTmpl: attr.Expr, decreasing: decreasing,
 	}, nil
+}
+
+// multiMetricAgg builds the signal of an attribute that is an arithmetic of
+// several metrics (memoryUsedBytes = total - usable). Every operand is queried
+// with the same space aggregator, scope and group-by. avg and sum distribute
+// over the arithmetic, so the result is exact. max and min do not (the maximum
+// of a difference is not the difference of the maxima), so they are refused
+// rather than translated into a plausible but wrong number.
+func (b *builder) multiMetricAgg(call *nrql.Call, agg *mapping.Aggregation, attrName string, attr *mapping.Attribute, ops []mapping.Operand, scope, gs string) (*signal, error) {
+	if agg.Space != "avg" && agg.Space != "sum" {
+		metrics := make([]string, len(ops))
+		for i, o := range ops {
+			metrics[i] = o.Metric
+		}
+		return nil, cannot("%s(%s) is %s over several metrics (%s); the %s of a combination is not the combination of the per-metric %ss, so Datadog cannot compute it exactly: use average() or latest(), or review this query manually",
+			call.Name, attrName, attr.Expr, strings.Join(metrics, ", "), agg.Space, agg.Space)
+	}
+	sig := &signal{
+		monType: "query alert", timeAgg: agg.Time, exprTmpl: attr.Expr,
+		conv: attr.ToDD, desc: fmt.Sprintf("%s of %s", call.Name, attrName),
+	}
+	for _, o := range ops {
+		sig.operands = append(sig.operands, operand{name: o.Name, query: fmt.Sprintf("%s:%s%s%s", agg.Space, o.Metric, scope, gs)})
+	}
+	sig.body = sig.expand(func(o operand) string { return o.query })
+	// anomalyBody stays empty: anomalies() cannot wrap arithmetic.
+	return sig, nil
+}
+
+// warnSampledPeak is the reason of a max() or min() over an infrastructure
+// gauge. The internal/validate package recognises it (explainRules) by the text
+// "peaks of a sampled gauge depend on"; keep the two in step.
+const warnSampledPeak = "peaks of a sampled gauge depend on the agent's sample interval (New Relic samples infrastructure every 5-10 s, the Datadog Agent every 15 s and reports the average of each interval), so short spikes read lower in Datadog; compare with average() or widen the window"
+
+// flipExtreme swaps max and min; any other aggregator is returned unchanged.
+func flipExtreme(agg string) string {
+	switch agg {
+	case "max":
+		return "min"
+	case "min":
+		return "max"
+	}
+	return agg
 }
 
 // errorDefinitionWarn explains the most common silent difference: New Relic

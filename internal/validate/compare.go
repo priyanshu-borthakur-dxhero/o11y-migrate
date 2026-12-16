@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"o11y-migrate/internal/datadog"
 	tdd "o11y-migrate/internal/translate/datadog"
@@ -336,9 +337,16 @@ func groupText(v any) string {
 	case string:
 		return x
 	case []any:
+		// A series can carry the same tag twice ("device:Wi-Fi,device:wi-fi"):
+		// values equal after normName are one value, so they join the same group.
 		parts := make([]string, 0, len(x))
+		seen := map[string]bool{}
 		for _, e := range x {
-			parts = append(parts, scalarText(e))
+			t := scalarText(e)
+			if k := normName(t); !seen[k] {
+				seen[k] = true
+				parts = append(parts, t)
+			}
 		}
 		return strings.Join(parts, ",")
 	}
@@ -400,10 +408,32 @@ func parseScalar(sc *datadog.Scalar, nTags int) ([]ddRow, error) {
 	return rows, nil
 }
 
+// normName normalises a name the way Datadog normalises tag values: lower case,
+// every run of characters that are not letters or digits becomes one "_", and
+// leading and trailing "_" are trimmed. New Relic facet values and Datadog group
+// values both go through it, so "VMware Network Adapter VMnet1" joins
+// "vmware_network_adapter_vmnet1" and "C:" joins "c:".
+func normName(v string) string {
+	var b strings.Builder
+	sep := false
+	for _, r := range strings.ToLower(v) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			if sep && b.Len() > 0 {
+				b.WriteByte('_')
+			}
+			sep = false
+			b.WriteRune(r)
+		} else {
+			sep = true
+		}
+	}
+	return b.String()
+}
+
 func normKey(vals []string) string {
 	out := make([]string, len(vals))
 	for i, v := range vals {
-		out[i] = strings.ToLower(strings.TrimSpace(v))
+		out[i] = normName(v)
 	}
 	return strings.Join(out, "\x1f")
 }
@@ -442,14 +472,40 @@ var explainRules = []explainRule{
 	{"span data is sampled", "sampled spans", func(c nrCol, _ SeriesResult) bool { return c.Kind == kindCount }},
 	{"average of datadog's per-interval percentiles", "whole-window percentile", func(c nrCol, _ SeriesResult) bool { return c.Kind == kindPercentile }},
 	{"apdex t=", "apdex threshold", func(c nrCol, _ SeriesResult) bool { return c.Kind == kindApdex }},
+	// max()/min() of an infrastructure gauge: New Relic samples every 5-10 s and
+	// the Datadog Agent reports the average of each 15 s, so a short spike is
+	// averaged away. Only max/min columns; an average column stays different.
+	{"peaks of a sampled gauge depend on", "agent sample interval", func(c nrCol, _ SeriesResult) bool {
+		return c.Extreme == "max" || c.Extreme == "min"
+	}},
+}
+
+// groupRules are warnings about a group-by or filter value that does not mean
+// the same on both sides, so the groups do not line up: a group present on one
+// side only is no_data. They explain no_data series only (a group present on
+// both sides with different values stays different), and only in a widget that
+// carries that warning.
+var groupRules = []explainRule{
+	// StorageSample.mountPoint warn: Datadog's device tag is the block device on Linux.
+	{"is the mount point only on windows", "mount point is not Datadog's device tag", func(nrCol, SeriesResult) bool { return true }},
+	// NetworkSample.interfaceName warn: interfaces New Relic filters out exist in
+	// Datadog only. A group New Relic has and Datadog lacks stays no_data.
+	{"skips loopback and virtual interfaces", "interface New Relic does not report", func(_ nrCol, s SeriesResult) bool {
+		return s.NR == nil && s.DD != nil
+	}},
 }
 
 // explainedBy returns the label and warn text of the first warning that accounts
-// for a differing series.
+// for a differing series. A series with no value on one side (no_data) is
+// explained by group rules; a differing one by the other rules.
 func explainedBy(warns []string, c nrCol, s SeriesResult) (label, text string, ok bool) {
+	rules := explainRules
+	if s.Verdict == VerdictNoData {
+		rules = groupRules
+	}
 	for _, w := range warns {
 		lw := strings.ToLower(w)
-		for _, r := range explainRules {
+		for _, r := range rules {
 			if strings.Contains(lw, r.warn) && r.applies(c, s) {
 				return r.label, w, true
 			}
@@ -657,7 +713,7 @@ func (r *runner) compareWidget(ctx context.Context, it Item, w tdd.WidgetResult,
 			if !ok {
 				continue
 			}
-			if s.Verdict == VerdictClose || s.Verdict == VerdictDifferent {
+			if s.Verdict == VerdictClose || s.Verdict == VerdictDifferent || s.Verdict == VerdictNoData {
 				if lbl, text, ok := explainedBy(warns, c, s); ok {
 					s.Verdict = VerdictExplained
 					s.Note = strings.TrimSpace("explained: " + lbl + "; " + s.Note)

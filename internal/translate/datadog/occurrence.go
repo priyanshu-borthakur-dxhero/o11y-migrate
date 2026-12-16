@@ -87,12 +87,16 @@ func (b *builder) occurrence(sig *signal, crit *model.Threshold, cmp string, w w
 			method = "sum"
 		case sig.timeAgg == "min" || sig.timeAgg == "max":
 			method = sig.timeAgg
+			if sig.decreasing {
+				method = flipExtreme(method) // the rollup sits inside the transform
+			}
 		}
 		roll := fmt.Sprintf(".rollup(%s, %d)", method, agg)
 		body := ""
 		switch {
-		case sig.exprTmpl != "" && sig.base != "":
-			body = strings.ReplaceAll(sig.exprTmpl, "{m}", sig.base+roll)
+		case sig.exprTmpl != "" && len(sig.operands) > 0:
+			// each operand gets its own rollup: query1.rollup(..) - query2.rollup(..)
+			body = sig.expand(func(o operand) string { return o.query + roll })
 		case sig.exprTmpl == "" && singleTerm(sig.body):
 			// Datadog rejects min/max monitors on .as_count() queries; the explicit
 			// rollup(sum, N) already counts per bucket.

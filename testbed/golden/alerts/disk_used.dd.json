@@ -1,5 +1,6 @@
 {
-  "_status": "auto",
+  "_status": "auto_warn",
+  "_reasons_contain": ["peaks of a sampled gauge depend on"],
   "name": "host disk usage high",
   "type": "query alert",
   "query": "min(last_10m):max:system.disk.in_use{host:*localhost*} by {host,device}.rollup(max, 300) > 0.95",

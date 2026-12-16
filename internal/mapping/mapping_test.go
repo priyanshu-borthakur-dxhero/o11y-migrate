@@ -46,6 +46,54 @@ func TestDefaultLoads(t *testing.T) {
 	}
 }
 
+func TestInfraCatalogAttributes(t *testing.T) {
+	c := MustDefault()
+	metrics := map[string]map[string]string{
+		"SystemSample": {
+			"cpuUserPercent": "system.cpu.user", "cpuSystemPercent": "system.cpu.system",
+			"cpuIOWaitPercent": "system.cpu.iowait", "cpuStealPercent": "system.cpu.stolen",
+			"loadAverageOneMinute": "system.load.1", "loadAverageFiveMinute": "system.load.5",
+			"loadAverageFifteenMinute": "system.load.15",
+			"memoryTotalBytes":         "system.mem.total",
+		},
+		"NetworkSample": {
+			"receivePacketsPerSecond": "system.net.packets_in.count", "transmitPacketsPerSecond": "system.net.packets_out.count",
+			"receiveErrorsPerSecond": "system.net.packets_in.error", "transmitErrorsPerSecond": "system.net.packets_out.error",
+		},
+		"StorageSample": {"diskTotalBytes": "system.disk.total", "diskUsedBytes": "system.disk.used"},
+	}
+	for ev, attrs := range metrics {
+		for name, metric := range attrs {
+			a, ok := c.Events[ev].Attribute(name)
+			if !ok || a.Metric != metric {
+				t.Errorf("%s.%s = %+v, want metric %s", ev, name, a, metric)
+			}
+		}
+	}
+	// memoryUsedBytes is total - usable (New Relic excludes page cache; system.mem.used includes it on Linux)
+	mu, _ := c.Events["SystemSample"].Attribute("memoryUsedBytes")
+	ops := mu.Operands()
+	if mu.Metric != "" || mu.Expr != "{total} - {usable}" || len(ops) != 2 ||
+		ops[0] != (Operand{"total", "system.mem.total"}) || ops[1] != (Operand{"usable", "system.mem.usable"}) {
+		t.Errorf("memoryUsedBytes = %+v (operands %v), want system.mem.total - system.mem.usable", mu, ops)
+	}
+	for _, name := range []string{"memoryUsedBytes", "memoryTotalBytes"} {
+		if a, _ := c.Events["SystemSample"].Attribute(name); a.Unit != "bytes" || a.Scaled() {
+			t.Errorf("%s: unit %q scaled=%v, want unscaled bytes", name, a.Unit, a.Scaled())
+		}
+	}
+	for _, name := range []string{"diskTotalBytes", "diskUsedBytes"} {
+		if a, _ := c.Events["StorageSample"].Attribute(name); a.Unit != "bytes" || a.Scaled() {
+			t.Errorf("%s: unit %q scaled=%v, want unscaled bytes", name, a.Unit, a.Scaled())
+		}
+	}
+	for ev, name := range map[string]string{"NetworkSample": "interfaceName", "StorageSample": "device"} {
+		if a, ok := c.Events[ev].Attribute(name); !ok || a.Tag != "device" {
+			t.Errorf("%s.%s = %+v, want tag device", ev, name, a)
+		}
+	}
+}
+
 func TestStrictDecodeRejectsUnknownKeys(t *testing.T) {
 	_, err := Load(strings.NewReader("version: 1\ndefaults: {team: x, allowed_window_minutes: [1]}\nbogus: 1\n"))
 	if err == nil || !strings.Contains(err.Error(), "bogus") {
@@ -139,5 +187,68 @@ func TestValidation(t *testing.T) {
 		if _, err := Load(strings.NewReader(doc)); err == nil {
 			t.Errorf("%s: expected error", name)
 		}
+	}
+}
+
+// A multi-metric attribute is validated at load time.
+func TestMultiMetricValidation(t *testing.T) {
+	doc := func(attr string) string {
+		return "version: 1\ndefaults: {team: x, allowed_window_minutes: [1]}\nevents: {E: {kind: infra, attributes: {a: " + attr + "}}}\n"
+	}
+	ok := `{metrics: {total: m.total, usable: m.usable}, expr: "{total} - {usable}"}`
+	if c, err := Load(strings.NewReader(doc(ok))); err != nil {
+		t.Fatalf("valid multi-metric attribute rejected: %v", err)
+	} else if ops := c.Events["E"].Attributes["a"].Operands(); len(ops) != 2 || ops[0].Name != "total" || ops[1].Metric != "m.usable" {
+		t.Errorf("operands = %v", ops)
+	}
+	// operands follow the order of the expr, not of the map
+	c, _ := Load(strings.NewReader(doc(`{metrics: {a: m.a, b: m.b}, expr: "{b} - {a}"}`)))
+	if ops := c.Events["E"].Attributes["a"].Operands(); ops[0].Name != "b" {
+		t.Errorf("operands = %v, want expr order", ops)
+	}
+	bad := map[string]struct{ attr, want string }{
+		"metric and metrics":   {`{metric: m.x, metrics: {a: m.a}, expr: "{a}"}`, "mutually exclusive"},
+		"tag and metrics":      {`{tag: t, metrics: {a: m.a}, expr: "{a}"}`, "cannot also have a tag"},
+		"no expr":              {`{metrics: {a: m.a, b: m.b}}`, "needs an expr"},
+		"unknown name":         {`{metrics: {a: m.a}, expr: "{a} - {b}"}`, "{b}"},
+		"unused metric":        {`{metrics: {a: m.a, b: m.b}, expr: "{a}"}`, "not used"},
+		"{m} with metrics":     {`{metrics: {a: m.a}, expr: "{a} - {m}"}`, "{m} cannot be used"},
+		"metrics named m":      {`{metrics: {m: m.a}, expr: "{m}"}`, "reserved"},
+		"bad name":             {`{metrics: {"a b": m.a}, expr: "{a b}"}`, "not an identifier"},
+		"empty metric":         {`{metrics: {a: ""}, expr: "{a}"}`, "no metric name"},
+		"decreasing":           {`{metrics: {a: m.a, b: m.b}, expr: "{a} - {b}", decreasing: true}`, "decreasing is not supported"},
+		"named expr, 1 metric": {`{metric: m.x, expr: "{a} - 1"}`, "needs a metrics map"},
+		"expr without {m}":     {`{metric: m.x, expr: "100 - x"}`, "must contain {m}"},
+	}
+	for name, tc := range bad {
+		_, err := Load(strings.NewReader(doc(tc.attr)))
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: err = %v, want it to contain %q", name, err, tc.want)
+		}
+	}
+	// an override can add one: maps merge key by key
+	override := "events:\n  SystemSample:\n    attributes:\n      swapUsedBytes: {metrics: {t: system.swap.total, f: system.swap.free}, expr: \"{t} - {f}\", unit: bytes}\n"
+	if _, err := LoadWithOverride(strings.NewReader(override)); err != nil {
+		t.Errorf("override with metrics: %v", err)
+	}
+}
+
+func TestDecreasingAndWarnAttributes(t *testing.T) {
+	c := MustDefault()
+	sys, _ := c.Event("SystemSample")
+	for _, n := range []string{"cpuPercent", "memoryUsedPercent"} {
+		if a, _ := sys.Attribute(n); a == nil || !a.Decreasing || a.Expr == "" {
+			t.Errorf("SystemSample.%s should be a decreasing expr: %+v", n, a)
+		}
+	}
+	// increasing transforms must not be flagged
+	for _, n := range []string{"diskUsedPercent", "cpuUserPercent", "memoryUsedBytes"} {
+		if a, _ := sys.Attribute(n); a == nil || a.Decreasing {
+			t.Errorf("SystemSample.%s must not be decreasing: %+v", n, a)
+		}
+	}
+	st, _ := c.Event("StorageSample")
+	if a, _ := st.Attribute("mountPoint"); a == nil || !strings.Contains(a.Warn, "use_mount: true") {
+		t.Errorf("StorageSample.mountPoint should carry the Linux device warning: %+v", a)
 	}
 }

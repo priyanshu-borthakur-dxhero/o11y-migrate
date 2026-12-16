@@ -1,0 +1,1688 @@
+[
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Hosts / Hosts",
+    "name": "Hosts reporting",
+    "status": "auto_warn",
+    "verdict": "valid",
+    "detail": "not compared: the New Relic query facets by 0 attribute(s) [], the Datadog query groups by 1 tag(s) [host]",
+    "nrql": "SELECT uniqueCount(hostname) FROM SystemSample WHERE hostname IN ('Crusader', 'docker-desktop')",
+    "ddQuery": "avg:datadog.agent.running{host IN (Crusader,docker-desktop)} by {host}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Hosts / Hosts",
+    "name": "Average CPU %",
+    "status": "auto",
+    "verdict": "match",
+    "nr": 32.76247015188606,
+    "dd": 32.66659925825715,
+    "relDiff": 0.0029262413116122655,
+    "series": [
+      {
+        "column": "average(cpuPercent)",
+        "kind": "average",
+        "nr": 32.76247015188606,
+        "dd": 32.66659925825715,
+        "diff": -0.0029262413116122655,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "detail": "1 series: 1 match",
+    "nrql": "SELECT average(cpuPercent) FROM SystemSample WHERE hostname IN ('Crusader', 'docker-desktop')",
+    "nrqlRun": "SELECT average(cpuPercent) AS 'c0' FROM SystemSample WHERE hostname IN ('Crusader', 'docker-desktop') SINCE 1797417000000 UNTIL 1797417900000",
+    "ddQuery": "avg:system.cpu.idle{host IN (Crusader,docker-desktop)}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Hosts / Hosts",
+    "name": "Average memory used %",
+    "status": "auto",
+    "verdict": "match",
+    "nr": 73.23513294010485,
+    "dd": 72.9807116980413,
+    "relDiff": 0.003474032637745342,
+    "series": [
+      {
+        "column": "average(memoryUsedPercent)",
+        "kind": "average",
+        "nr": 73.23513294010485,
+        "dd": 72.9807116980413,
+        "diff": -0.003474032637745342,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "detail": "1 series: 1 match",
+    "nrql": "SELECT average(memoryUsedPercent) FROM SystemSample WHERE hostname IN ('Crusader', 'docker-desktop')",
+    "nrqlRun": "SELECT average(memoryUsedPercent) AS 'c0' FROM SystemSample WHERE hostname IN ('Crusader', 'docker-desktop') SINCE 1797417000000 UNTIL 1797417900000",
+    "ddQuery": "avg:system.mem.pct_usable{host IN (Crusader,docker-desktop)}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Hosts / Hosts",
+    "name": "Peak CPU % by host",
+    "status": "auto_warn",
+    "verdict": "explained",
+    "series": [
+      {
+        "key": "host=Crusader",
+        "column": "max(cpuPercent)",
+        "kind": "average",
+        "nr": 97.34375000408654,
+        "dd": 83.52461748691401,
+        "diff": -0.14196219599709686,
+        "diffUnit": "rel",
+        "verdict": "explained",
+        "note": "explained: agent sample interval"
+      },
+      {
+        "key": "host=docker-desktop",
+        "column": "max(cpuPercent)",
+        "kind": "average",
+        "nr": 45.751748251748985,
+        "dd": 32.17712177121754,
+        "diff": -0.29670180920381584,
+        "diffUnit": "rel",
+        "verdict": "explained",
+        "note": "explained: agent sample interval"
+      }
+    ],
+    "checks": [
+      "compared per host"
+    ],
+    "detail": "2 series: 2 explained; explained by: peaks of a sampled gauge depend on the agent's sample interval (New Relic samples infrastructure every 5-10 s, the Datadog Agent every 15 s and reports the average of each interval), so short spikes read lower in Datadog; compare with average() or widen the window",
+    "nrql": "SELECT max(cpuPercent) FROM SystemSample WHERE hostname IN ('Crusader', 'docker-desktop') FACET hostname",
+    "nrqlRun": "SELECT max(cpuPercent) AS 'c0' FROM SystemSample WHERE hostname IN ('Crusader', 'docker-desktop') FACET hostname LIMIT MAX SINCE 1797417000000 UNTIL 1797417900000",
+    "ddQuery": "min:system.cpu.idle{host IN (Crusader,docker-desktop)} by {host}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Hosts / Hosts",
+    "name": "CPU % by host",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "host=Crusader",
+        "column": "average(cpuPercent)",
+        "kind": "average",
+        "nr": 49.67864153098586,
+        "dd": 49.572508248213914,
+        "diff": -0.0021363966384979442,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=docker-desktop",
+        "column": "average(cpuPercent)",
+        "kind": "average",
+        "nr": 15.846298772786286,
+        "dd": 15.760690268300408,
+        "diff": -0.005402429028594224,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per host"
+    ],
+    "detail": "2 series: 2 match",
+    "nrql": "SELECT average(cpuPercent) FROM SystemSample WHERE hostname IN ('Crusader', 'docker-desktop') FACET hostname TIMESERIES AUTO",
+    "nrqlRun": "SELECT average(cpuPercent) AS 'c0' FROM SystemSample WHERE hostname IN ('Crusader', 'docker-desktop') FACET hostname LIMIT MAX SINCE 1797417000000 UNTIL 1797417900000",
+    "ddQuery": "avg:system.cpu.idle{host IN (Crusader,docker-desktop)} by {host}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Hosts / Hosts",
+    "name": "CPU user and system % by host",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "host=Crusader",
+        "column": "user",
+        "kind": "average",
+        "nr": 13.699081732140382,
+        "dd": 13.658169390478747,
+        "diff": -0.0029865024869256216,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=Crusader",
+        "column": "system",
+        "kind": "average",
+        "nr": 35.97955979884552,
+        "dd": 35.914432963421326,
+        "diff": -0.001810106510149262,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=docker-desktop",
+        "column": "user",
+        "kind": "average",
+        "nr": 9.611488051398105,
+        "dd": 9.576177325182648,
+        "diff": -0.003673804308617982,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=docker-desktop",
+        "column": "system",
+        "kind": "average",
+        "nr": 6.164628746272396,
+        "dd": 6.114436366160793,
+        "diff": -0.008141995597375377,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per host"
+    ],
+    "detail": "4 series: 4 match",
+    "nrql": "SELECT average(cpuUserPercent) AS 'user', average(cpuSystemPercent) AS 'system' FROM SystemSample WHERE hostname IN ('Crusader', 'docker-desktop') FACET hostname TIMESERIES AUTO",
+    "nrqlRun": "SELECT average(cpuUserPercent) AS 'c0', average(cpuSystemPercent) AS 'c1' FROM SystemSample WHERE hostname IN ('Crusader', 'docker-desktop') FACET hostname LIMIT MAX SINCE 1797417000000 UNTIL 1797417900000",
+    "ddQuery": "avg:system.cpu.user{host IN (Crusader,docker-desktop)} by {host}; avg:system.cpu.system{host IN (Crusader,docker-desktop)} by {host}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Hosts / Hosts",
+    "name": "Memory used % by host",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "host=Crusader",
+        "column": "average(memoryUsedPercent)",
+        "kind": "average",
+        "nr": 90.69668899516562,
+        "dd": 90.17222222222223,
+        "diff": -0.005782645196357056,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=docker-desktop",
+        "column": "average(memoryUsedPercent)",
+        "kind": "average",
+        "nr": 55.77357688504413,
+        "dd": 55.78920117386039,
+        "diff": 0.0002800593750674273,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per host"
+    ],
+    "detail": "2 series: 2 match",
+    "nrql": "SELECT average(memoryUsedPercent) FROM SystemSample WHERE hostname IN ('Crusader', 'docker-desktop') FACET hostname TIMESERIES AUTO",
+    "nrqlRun": "SELECT average(memoryUsedPercent) AS 'c0' FROM SystemSample WHERE hostname IN ('Crusader', 'docker-desktop') FACET hostname LIMIT MAX SINCE 1797417000000 UNTIL 1797417900000",
+    "ddQuery": "avg:system.mem.pct_usable{host IN (Crusader,docker-desktop)} by {host}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Hosts / Hosts",
+    "name": "Memory used GB by host",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "host=Crusader",
+        "column": "used GB",
+        "kind": "average",
+        "nr": 15.266148420266667,
+        "dd": 15.261607617422221,
+        "diff": -0.0002974425977948314,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=docker-desktop",
+        "column": "used GB",
+        "kind": "average",
+        "nr": 4.5506589809777775,
+        "dd": 4.551933792711111,
+        "diff": 0.00028005937506708864,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per host"
+    ],
+    "detail": "2 series: 2 match",
+    "nrql": "SELECT average(memoryUsedBytes) / 1e9 AS 'used GB' FROM SystemSample WHERE hostname IN ('Crusader', 'docker-desktop') FACET hostname TIMESERIES AUTO",
+    "nrqlRun": "SELECT average(memoryUsedBytes) / 1e9 AS 'c0' FROM SystemSample WHERE hostname IN ('Crusader', 'docker-desktop') FACET hostname LIMIT MAX SINCE 1797417000000 UNTIL 1797417900000",
+    "ddQuery": "avg:system.mem.total{host IN (Crusader,docker-desktop)} by {host}; avg:system.mem.usable{host IN (Crusader,docker-desktop)} by {host}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Hosts / Hosts",
+    "name": "Load average 1 / 5 / 15 min (Linux node)",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "column": "1m",
+        "kind": "average",
+        "nr": 3.367722222222221,
+        "dd": 3.317,
+        "diff": -0.015061284415776874,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "column": "5m",
+        "kind": "average",
+        "nr": 3.121277777777778,
+        "dd": 3.117166666666667,
+        "diff": -0.0013171243970595587,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "column": "15m",
+        "kind": "average",
+        "nr": 3.315111111111114,
+        "dd": 3.3151666666666646,
+        "diff": 0.000016757997752930615,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "detail": "3 series: 3 match",
+    "nrql": "SELECT average(loadAverageOneMinute) AS '1m', average(loadAverageFiveMinute) AS '5m', average(loadAverageFifteenMinute) AS '15m' FROM SystemSample WHERE hostname = 'docker-desktop' TIMESERIES AUTO",
+    "nrqlRun": "SELECT average(loadAverageOneMinute) AS 'c0', average(loadAverageFiveMinute) AS 'c1', average(loadAverageFifteenMinute) AS 'c2' FROM SystemSample WHERE hostname = 'docker-desktop' SINCE 1797417000000 UNTIL 1797417900000",
+    "ddQuery": "avg:system.load.1{host:docker-desktop}; avg:system.load.5{host:docker-desktop}; avg:system.load.15{host:docker-desktop}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Hosts / Hosts",
+    "name": "Network receive bytes/s by host and interface",
+    "status": "auto_warn",
+    "verdict": "explained",
+    "series": [
+      {
+        "key": "host=Crusader, device=Bluetooth_Network_Connection",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=Crusader, device=Ethernet",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=Crusader, device=Local_Area_Connection__1",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=Crusader, device=Local_Area_Connection__2",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=Crusader, device=Loopback_Pseudo-Interface_1",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match",
+        "note": "no New Relic row: counted as 0"
+      },
+      {
+        "key": "host=Crusader, device=outline-tap0",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=Crusader, device=vEthernet__WSL__Hyper-V_firewall",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=Crusader, device=VMware_Network_Adapter_VMnet1",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 0.002221777955484473,
+        "dd": 0.0022221989810689894,
+        "diff": 0.00018946349453988006,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=Crusader, device=VMware_Network_Adapter_VMnet8",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 0.002221777955484473,
+        "dd": 0.0022221989810689894,
+        "diff": 0.00018946349453988006,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=Crusader, device=Wi-Fi",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 17094.86388538106,
+        "dd": 17089.57367854339,
+        "diff": -0.00030946177010464186,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=docker-desktop, device=br-1d2d0169225c",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=docker-desktop, device=br-5a2ae626c116",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=docker-desktop, device=br-ca4720c21a0c",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=docker-desktop, device=br-f9ce98497be7",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=docker-desktop, device=cni0",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 44187.60487555325,
+        "dd": 44181.1613448587,
+        "diff": -0.00014582213072404082,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=docker-desktop, device=docker0",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=docker-desktop, device=eth0",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 42576.26055275549,
+        "dd": 42315.717289103384,
+        "diff": -0.006119449201727632,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=docker-desktop, device=lo",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 108822.55379969772,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=services1",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "nr": 365232.63196509704,
+        "dd": 363708.69597243186,
+        "diff": -0.004172507764341315,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=docker-desktop, device=veth0945345c",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match",
+        "note": "no New Relic row: counted as 0"
+      },
+      {
+        "key": "host=docker-desktop, device=veth0cb00296",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 8.84993827438135,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=veth0cf6c07",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match",
+        "note": "no New Relic row: counted as 0"
+      },
+      {
+        "key": "host=docker-desktop, device=veth11bee331",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 593.2917558506028,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=veth2079c2c2",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 7347.925743748454,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=veth232cf1ed",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 0.07777892626586227,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=veth3aed72b4",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 160.66944742899983,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=veth4016516a",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 4327.989959426779,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=veth43ce9b2e",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 7529.047332468381,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=veth452190a5",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match",
+        "note": "no New Relic row: counted as 0"
+      },
+      {
+        "key": "host=docker-desktop, device=veth7240b156",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 1042.110379270162,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=veth94c3f5ec",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 19945.83376344339,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=veth970d8780",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 17507.366867910103,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=vetha26bf9d9",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 10503.829650325135,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=vethb3914506",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 10479.822643350826,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=vethbb6ea6de",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 0.07777143388856174,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=vethcca5acf1",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 22979.158693494213,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=vethcf1ed971",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 7264.030066911726,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=vethd131e482",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 0.07778962404019985,
+        "verdict": "explained",
+        "note": "explained: interface New Relic does not report; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=vethe6ea23ea",
+        "column": "average(receiveBytesPerSecond)",
+        "kind": "average",
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match",
+        "note": "no New Relic row: counted as 0"
+      }
+    ],
+    "checks": [
+      "compared per host, device"
+    ],
+    "detail": "39 series: 22 match, 17 explained; explained by: interfaceName maps to Datadog's device tag; on Linux the New Relic agent skips loopback and virtual interfaces (lo, veth*, tun*, tap*) by default and the Datadog Agent reports them, so Datadog shows extra interface groups",
+    "nrql": "SELECT average(receiveBytesPerSecond) FROM NetworkSample WHERE hostname IN ('Crusader', 'docker-desktop') FACET hostname, interfaceName LIMIT 10 TIMESERIES AUTO",
+    "nrqlRun": "SELECT average(receiveBytesPerSecond) AS 'c0' FROM NetworkSample WHERE hostname IN ('Crusader', 'docker-desktop') FACET hostname, interfaceName LIMIT MAX SINCE 1797417000000 UNTIL 1797417900000",
+    "ddQuery": "avg:system.net.bytes_rcvd{host IN (Crusader,docker-desktop)} by {host,device}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Hosts / Hosts",
+    "name": "Disk by host and mount point",
+    "status": "auto_warn",
+    "verdict": "explained",
+    "series": [
+      {
+        "key": "host=Crusader, device=c:",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 45.110393840221406,
+        "dd": 45.110392638764125,
+        "diff": -2.6633712943993334e-8,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=Crusader, device=c:",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1022.757957632,
+        "dd": 1022.757957632,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=Crusader, device=c:",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 561.387814912,
+        "dd": 561.3878272,
+        "diff": 2.1888611398683602e-8,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "host=docker-desktop, device=cgroup",
+        "column": "Used %",
+        "kind": "average",
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match",
+        "note": "no New Relic row: counted as 0"
+      },
+      {
+        "key": "host=docker-desktop, device=cgroup",
+        "column": "Total GB",
+        "kind": "average",
+        "dd": 4.079583232,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=cgroup",
+        "column": "Free GB",
+        "kind": "average",
+        "dd": 4.079583232,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/dev/sdd",
+        "column": "Used %",
+        "kind": "average",
+        "dd": 2.9380082775053387,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/dev/sdd",
+        "column": "Total GB",
+        "kind": "average",
+        "dd": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/dev/sdd",
+        "column": "Free GB",
+        "kind": "average",
+        "dd": 995.961659392,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/docker.sock",
+        "column": "Used %",
+        "kind": "average",
+        "dd": 0.021586453747257768,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/docker.sock",
+        "column": "Total GB",
+        "kind": "average",
+        "dd": 0.815919104,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/docker.sock",
+        "column": "Free GB",
+        "kind": "average",
+        "dd": 0.815742976,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/mnt",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 0.3937782632792231,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/mnt",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 4.079583232,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/mnt",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 4.06351872,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=overlay",
+        "column": "Used %",
+        "kind": "average",
+        "dd": 2.9380082775053387,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=overlay",
+        "column": "Total GB",
+        "kind": "average",
+        "dd": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=overlay",
+        "column": "Free GB",
+        "kind": "average",
+        "dd": 995.961659392,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 0.005794466898048028,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 1026.049363968,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.938007878327404,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961663488,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/26520d21-f95d-4280-85da-804a077be016/volume-subpaths/config/agent/0",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380086766832734,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/26520d21-f95d-4280-85da-804a077be016/volume-subpaths/config/agent/0",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/26520d21-f95d-4280-85da-804a077be016/volume-subpaths/config/agent/0",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961655296,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/26520d21-f95d-4280-85da-804a077be016/volume-subpaths/nri-kubernetes-config/kubelet/0",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380086766832734,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/26520d21-f95d-4280-85da-804a077be016/volume-subpaths/nri-kubernetes-config/kubelet/0",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/26520d21-f95d-4280-85da-804a077be016/volume-subpaths/nri-kubernetes-config/kubelet/0",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961655296,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/4a294b6a-763b-4c57-97b5-127eeb741a9e/volume-subpaths/config/forwarder/3",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380086766832734,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/4a294b6a-763b-4c57-97b5-127eeb741a9e/volume-subpaths/config/forwarder/3",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/4a294b6a-763b-4c57-97b5-127eeb741a9e/volume-subpaths/config/forwarder/3",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961655296,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/4a294b6a-763b-4c57-97b5-127eeb741a9e/volume-subpaths/nri-kubernetes-config/controlplane/0",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380082775053387,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/4a294b6a-763b-4c57-97b5-127eeb741a9e/volume-subpaths/nri-kubernetes-config/controlplane/0",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/4a294b6a-763b-4c57-97b5-127eeb741a9e/volume-subpaths/nri-kubernetes-config/controlplane/0",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961659392,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/68d9f078-7cc2-4284-9635-9e4acf8dc1ef/volume-subpaths/config/forwarder/3",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380090758612076,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/68d9f078-7cc2-4284-9635-9e4acf8dc1ef/volume-subpaths/config/forwarder/3",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/68d9f078-7cc2-4284-9635-9e4acf8dc1ef/volume-subpaths/config/forwarder/3",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.9616512,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/9b213a10-41f4-4d45-b4af-a48c33d9f0a2/volume-subpaths/config/forwarder/3",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380090758612076,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/9b213a10-41f4-4d45-b4af-a48c33d9f0a2/volume-subpaths/config/forwarder/3",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/9b213a10-41f4-4d45-b4af-a48c33d9f0a2/volume-subpaths/config/forwarder/3",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.9616512,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/9b213a10-41f4-4d45-b4af-a48c33d9f0a2/volume-subpaths/nri-kubernetes-config/ksm/0",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380086766832734,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/9b213a10-41f4-4d45-b4af-a48c33d9f0a2/volume-subpaths/nri-kubernetes-config/ksm/0",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/9b213a10-41f4-4d45-b4af-a48c33d9f0a2/volume-subpaths/nri-kubernetes-config/ksm/0",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961655296,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/installinfo/agent/1",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.938007878327404,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/installinfo/agent/1",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/installinfo/agent/1",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961663488,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/agent/9",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.938007878327404,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/agent/9",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/agent/9",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961663488,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/init-config/4",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.938007878327404,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/init-config/4",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/init-config/4",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961663488,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/system-probe/5",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380082775053387,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/system-probe/5",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/system-probe/5",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961659392,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/d6676a25-5fb2-4851-839c-18f30ec61eb8/volume-subpaths/installinfo/cluster-agent/3",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.938007878327404,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/d6676a25-5fb2-4851-839c-18f30ec61eb8/volume-subpaths/installinfo/cluster-agent/3",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/kubelet/pods/d6676a25-5fb2-4851-839c-18f30ec61eb8/volume-subpaths/installinfo/cluster-agent/3",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961663488,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/wasm/runtimes",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.938007878327404,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/wasm/runtimes",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/docker-desktop-disk/data/wasm/runtimes",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961663488,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/host/wsl/docker-desktop/docker-desktop-user-distro",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 0.005794466898048028,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/host/wsl/docker-desktop/docker-desktop-user-distro",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/host/wsl/docker-desktop/docker-desktop-user-distro",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 1026.049363968,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/host/wslg/distro",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 0.005794466898048028,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/host/wslg/distro",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/run/desktop/mnt/host/wslg/distro",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 1026.049363968,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=shm",
+        "column": "Used %",
+        "kind": "average",
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match",
+        "note": "no New Relic row: counted as 0"
+      },
+      {
+        "key": "host=docker-desktop, device=shm",
+        "column": "Total GB",
+        "kind": "average",
+        "dd": 0.067108864,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=shm",
+        "column": "Free GB",
+        "kind": "average",
+        "dd": 0.067108864,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=tmpfs",
+        "column": "Used %",
+        "kind": "average",
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match",
+        "note": "no New Relic row: counted as 0"
+      },
+      {
+        "key": "host=docker-desktop, device=tmpfs",
+        "column": "Total GB",
+        "kind": "average",
+        "dd": 4.079583232,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=tmpfs",
+        "column": "Free GB",
+        "kind": "average",
+        "dd": 4.079583232,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/usr/lib/wsl",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 0.005794466898048028,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/usr/lib/wsl",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/usr/lib/wsl",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 1026.049363968,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.938007878327404,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961663488,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/26520d21-f95d-4280-85da-804a077be016/volume-subpaths/config/agent/0",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380086766832734,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/26520d21-f95d-4280-85da-804a077be016/volume-subpaths/config/agent/0",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/26520d21-f95d-4280-85da-804a077be016/volume-subpaths/config/agent/0",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961655296,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/26520d21-f95d-4280-85da-804a077be016/volume-subpaths/nri-kubernetes-config/kubelet/0",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380086766832734,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/26520d21-f95d-4280-85da-804a077be016/volume-subpaths/nri-kubernetes-config/kubelet/0",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/26520d21-f95d-4280-85da-804a077be016/volume-subpaths/nri-kubernetes-config/kubelet/0",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961655296,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/4a294b6a-763b-4c57-97b5-127eeb741a9e/volume-subpaths/config/forwarder/3",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380082775053387,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/4a294b6a-763b-4c57-97b5-127eeb741a9e/volume-subpaths/config/forwarder/3",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/4a294b6a-763b-4c57-97b5-127eeb741a9e/volume-subpaths/config/forwarder/3",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961659392,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/4a294b6a-763b-4c57-97b5-127eeb741a9e/volume-subpaths/nri-kubernetes-config/controlplane/0",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380082775053387,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/4a294b6a-763b-4c57-97b5-127eeb741a9e/volume-subpaths/nri-kubernetes-config/controlplane/0",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/4a294b6a-763b-4c57-97b5-127eeb741a9e/volume-subpaths/nri-kubernetes-config/controlplane/0",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961659392,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/68d9f078-7cc2-4284-9635-9e4acf8dc1ef/volume-subpaths/config/forwarder/3",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380090758612076,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/68d9f078-7cc2-4284-9635-9e4acf8dc1ef/volume-subpaths/config/forwarder/3",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/68d9f078-7cc2-4284-9635-9e4acf8dc1ef/volume-subpaths/config/forwarder/3",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.9616512,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/9b213a10-41f4-4d45-b4af-a48c33d9f0a2/volume-subpaths/config/forwarder/3",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380086766832734,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/9b213a10-41f4-4d45-b4af-a48c33d9f0a2/volume-subpaths/config/forwarder/3",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/9b213a10-41f4-4d45-b4af-a48c33d9f0a2/volume-subpaths/config/forwarder/3",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961655296,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/9b213a10-41f4-4d45-b4af-a48c33d9f0a2/volume-subpaths/nri-kubernetes-config/ksm/0",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380086766832734,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/9b213a10-41f4-4d45-b4af-a48c33d9f0a2/volume-subpaths/nri-kubernetes-config/ksm/0",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/9b213a10-41f4-4d45-b4af-a48c33d9f0a2/volume-subpaths/nri-kubernetes-config/ksm/0",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961655296,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/installinfo/agent/1",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.938007878327404,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/installinfo/agent/1",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/installinfo/agent/1",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961663488,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/agent/9",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.938007878327404,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/agent/9",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/agent/9",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961663488,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/init-config/4",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.938007878327404,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/init-config/4",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/init-config/4",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961663488,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/system-probe/5",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.9380082775053387,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/system-probe/5",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/c0302a89-6ea9-42e4-a35b-e8be73ac9831/volume-subpaths/sysprobe-config/system-probe/5",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961659392,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/d6676a25-5fb2-4851-839c-18f30ec61eb8/volume-subpaths/installinfo/cluster-agent/3",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.938007878327404,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/d6676a25-5fb2-4851-839c-18f30ec61eb8/volume-subpaths/installinfo/cluster-agent/3",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/kubelet/pods/d6676a25-5fb2-4851-839c-18f30ec61eb8/volume-subpaths/installinfo/cluster-agent/3",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961663488,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/wasm/runtimes",
+        "column": "Used %",
+        "kind": "average",
+        "nr": 2.938007878327404,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/wasm/runtimes",
+        "column": "Total GB",
+        "kind": "average",
+        "nr": 1081.101176832,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/lib/wasm/runtimes",
+        "column": "Free GB",
+        "kind": "average",
+        "nr": 995.961663488,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; Datadog returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/run/datadog",
+        "column": "Used %",
+        "kind": "average",
+        "dd": 0.3943806777564478,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/run/datadog",
+        "column": "Total GB",
+        "kind": "average",
+        "dd": 4.079583232,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      },
+      {
+        "key": "host=docker-desktop, device=/var/run/datadog",
+        "column": "Free GB",
+        "kind": "average",
+        "dd": 4.063494144,
+        "verdict": "explained",
+        "note": "explained: mount point is not Datadog's device tag; New Relic returned no value for this group"
+      }
+    ],
+    "checks": [
+      "compared per host, device"
+    ],
+    "detail": "123 series: 6 match, 117 explained; explained by: mountPoint maps to Datadog's device tag, which is the mount point only on Windows or when the Agent disk check sets use_mount: true; on Linux it is the block device or filesystem (/dev/sda1, overlay, tmpfs), so groups and filters on mountPoint differ",
+    "nrql": "SELECT latest(diskUsedPercent) AS 'Used %', latest(diskTotalBytes) / 1e9 AS 'Total GB', latest(diskFreeBytes) / 1e9 AS 'Free GB' FROM StorageSample WHERE hostname IN ('Crusader', 'docker-desktop') FACET hostname, mountPoint LIMIT 20",
+    "nrqlRun": "SELECT latest(diskUsedPercent) AS 'c0', latest(diskTotalBytes) / 1e9 AS 'c1', latest(diskFreeBytes) / 1e9 AS 'c2' FROM StorageSample WHERE hostname IN ('Crusader', 'docker-desktop') FACET hostname, mountPoint LIMIT MAX SINCE 1797417000000 UNTIL 1797417900000",
+    "ddQuery": "avg:system.disk.in_use{host IN (Crusader,docker-desktop)} by {host,device}; avg:system.disk.total{host IN (Crusader,docker-desktop)} by {host,device}; avg:system.disk.free{host IN (Crusader,docker-desktop)} by {host,device}"
+  }
+]

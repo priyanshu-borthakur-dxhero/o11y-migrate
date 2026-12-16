@@ -126,6 +126,59 @@ func kindOfExpr(e nrql.Expr) string {
 	return kindAverage
 }
 
+// extremeOf returns "max" or "min" when the first SELECT item of q is that
+// function (also inside filter()), else "". The Datadog series of an alert or an
+// old-style widget query are the transformed values (100 - idle is already the
+// CPU percent), so a New Relic max/min is the max/min of the points, whichever
+// way the metric's own aggregator was swapped.
+func extremeOf(q string) string {
+	p, err := nrql.Parse(q)
+	if err != nil || len(p.Select) == 0 {
+		return ""
+	}
+	return extremeOfExpr(p.Select[0].Expr)
+}
+
+// extremeOfExpr is extremeOf for one SELECT expression.
+func extremeOfExpr(e nrql.Expr) string {
+	for {
+		call, ok := e.(*nrql.Call)
+		if !ok {
+			return ""
+		}
+		switch name := strings.ToLower(call.Name); name {
+		case "max", "min":
+			return name
+		case "filter":
+			if len(call.Args) > 0 {
+				e = call.Args[0]
+				continue
+			}
+		}
+		return ""
+	}
+}
+
+// foldPoints folds the points of a Datadog series set into the one number that
+// is compared with New Relic: the extreme for max()/min(), the mean otherwise.
+func foldPoints(pts []float64, nrqlText string) float64 {
+	switch extremeOf(nrqlText) {
+	case "max":
+		m := pts[0]
+		for _, x := range pts[1:] {
+			m = max(m, x)
+		}
+		return m
+	case "min":
+		m := pts[0]
+		for _, x := range pts[1:] {
+			m = min(m, x)
+		}
+		return m
+	}
+	return mean(pts)
+}
+
 // aggKind classifies the first SELECT item of an NRQL text (alert conditions).
 func aggKind(q string) string {
 	if p, err := nrql.Parse(q); err == nil && len(p.Select) > 0 {
@@ -174,6 +227,8 @@ type nrCol struct {
 	Kind  string
 	Expr  string // NRQL text of the SELECT item
 	Err   bool   // the column counts or rates errors (error definitions differ between the platforms)
+	// Extreme is "max" or "min" when the column is that function (also inside filter()).
+	Extreme string
 }
 
 // nrPlan is one New Relic query ready to run, with the shape of its result.
@@ -266,7 +321,7 @@ func columnsOf(it nrql.SelectItem, key string) []nrCol {
 	if auto {
 		label = labelOf(it.Expr, 0)
 	}
-	return []nrCol{{Key: key, Label: label, Auto: auto, Kind: kind, Expr: text, Err: mentionsError(text)}}
+	return []nrCol{{Key: key, Label: label, Auto: auto, Kind: kind, Expr: text, Err: mentionsError(text), Extreme: extremeOfExpr(it.Expr)}}
 }
 
 // mentionsError reports whether NRQL text is about errors: an error attribute or

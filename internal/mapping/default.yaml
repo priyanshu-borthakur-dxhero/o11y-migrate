@@ -24,6 +24,26 @@
 #     100 - system.cpu.idle; NR diskUsedPercent (0-100) is system.disk.in_use
 #     (a 0-1 fraction); NR hostname is the host tag; NR mountPoint is the device
 #     tag (on Windows that is "C:" style, on Linux the mount device).
+#   * Attribute flags: "decreasing: true" marks an expr that falls as {m} rises
+#     (cpuPercent = 100 - idle). A decreasing attribute swaps max and min on the
+#     metric (NR max(cpuPercent) = 100 - min:system.cpu.idle): the space
+#     aggregator, the .rollup(max|min, n) and the dashboard scalar aggregator.
+#     The monitor's outer time aggregator is applied to the transformed series
+#     and is kept. avg, sum, last and percentiles are not swapped. "warn: text"
+#     adds that text as a warn: reason whenever the attribute filters, groups or
+#     aggregates (mountPoint: the Linux device tag is the block device).
+#   * An attribute can be an arithmetic of SEVERAL Datadog metrics:
+#       memoryUsedBytes: {metrics: {total: system.mem.total, usable: system.mem.usable},
+#                         expr: "{total} - {usable}", unit: bytes}
+#     "metrics" maps a placeholder name to a metric; "expr" combines the
+#     placeholders and may only use those names. "metrics" excludes "metric",
+#     "tag", "decreasing" and the single-metric {m}. Every metric is queried with
+#     the same aggregator, scope and group-by: a dashboard gets one query per
+#     metric and the formula (query1 - query2); a monitor gets
+#     "avg:total{..} by {host} - avg:usable{..} by {host}" with the rollup applied
+#     to each operand. avg, sum and latest distribute over the arithmetic and are
+#     exact. max/min of it are NOT (the max of a difference is not the difference
+#     of the maxima), so those are refused as manual instead of mistranslated.
 #   * Log status values are Datadog's normalized levels. A NR FATAL line is
 #     mapped by Datadog's status remapper to "emergency" ("f*" -> emergency),
 #     but many pipelines map it to "critical", so both are listed.
@@ -120,9 +140,29 @@ events:
     attributes:
       hostname: {tag: host}
       fullHostname: {tag: host}
-      cpuPercent: {metric: system.cpu.idle, expr: "100 - {m}"}
-      memoryUsedPercent: {metric: system.mem.pct_usable, expr: "100 - {m} * 100"}
+      cpuPercent: {metric: system.cpu.idle, expr: "100 - {m}", decreasing: true}
+      memoryUsedPercent: {metric: system.mem.pct_usable, expr: "100 - {m} * 100", decreasing: true}
+      # CPU split: the Agent reports the same percentages as New Relic (stolen, not steal).
+      cpuUserPercent: {metric: system.cpu.user}
+      cpuSystemPercent: {metric: system.cpu.system}
+      cpuIOWaitPercent: {metric: system.cpu.iowait}
+      cpuStealPercent: {metric: system.cpu.stolen}
+      # The Datadog Agent does not report system.load.* on Windows hosts (New Relic
+      # does), so load monitors and widgets translated from a Windows host show no data.
       loadAverageOneMinute: {metric: system.load.1}
+      loadAverageFiveMinute: {metric: system.load.5}
+      loadAverageFifteenMinute: {metric: system.load.15}
+      # Memory in bytes on both sides (checked live: system.mem.total on a 16 GB
+      # Windows host = 16,832,090,112). NR memoryUsedBytes is total - available, i.e.
+      # it excludes page cache and buffers; Datadog's system.mem.used on Linux is
+      # total - free and includes them (live: NR 4.37 GB, system.mem.used 8.02 GB,
+      # total - usable 4.36 GB). On Windows all three agree. total - usable is the
+      # match everywhere.
+      memoryUsedBytes:
+        metrics: {total: system.mem.total, usable: system.mem.usable}
+        expr: "{total} - {usable}"
+        unit: bytes
+      memoryTotalBytes: {metric: system.mem.total, unit: bytes}
       # Root-disk usage on the host sample (dashboards); the Agent reports a 0-1 fraction.
       diskUsedPercent: {metric: system.disk.in_use, divide: 100}
 
@@ -133,8 +173,20 @@ events:
     attributes:
       hostname: {tag: host}
       fullHostname: {tag: host}
+      # Datadog normalises the device tag value (lowercase; spaces and brackets
+      # become "_": "VMware Network Adapter VMnet1" -> vmware_network_adapter_vmnet1).
+      # NR's Linux agent skips lo, veth, tun, tap, dummy, sit and vmnet
+      # interfaces by default (network_interface_filters); the Datadog Agent
+      # reports them, so Datadog shows groups New Relic has no row for.
+      interfaceName:
+        tag: device
+        warn: "interfaceName maps to Datadog's device tag; on Linux the New Relic agent skips loopback and virtual interfaces (lo, veth*, tun*, tap*) by default and the Datadog Agent reports them, so Datadog shows extra interface groups"
       receiveBytesPerSecond: {metric: system.net.bytes_rcvd}
       transmitBytesPerSecond: {metric: system.net.bytes_sent}
+      receivePacketsPerSecond: {metric: system.net.packets_in.count}
+      transmitPacketsPerSecond: {metric: system.net.packets_out.count}
+      receiveErrorsPerSecond: {metric: system.net.packets_in.error}
+      transmitErrorsPerSecond: {metric: system.net.packets_out.error}
 
   StorageSample:
     kind: infra
@@ -143,9 +195,17 @@ events:
     attributes:
       hostname: {tag: host}
       fullHostname: {tag: host}
-      mountPoint: {tag: device}
+      mountPoint:
+        tag: device
+        warn: "mountPoint maps to Datadog's device tag, which is the mount point only on Windows or when the Agent disk check sets use_mount: true; on Linux it is the block device or filesystem (/dev/sda1, overlay, tmpfs), so groups and filters on mountPoint differ"
+      # NR reports both mountPoint and device (both "C:" on Windows); the Agent's
+      # device tag carries either, lowercased ("c:").
+      device: {tag: device}
       diskUsedPercent: {metric: system.disk.in_use, divide: 100}
       diskFreeBytes: {metric: system.disk.free, unit: bytes}
+      # Bytes on both sides (checked live: DD system.disk.total{device:c:} = NR diskTotalBytes).
+      diskTotalBytes: {metric: system.disk.total, unit: bytes}
+      diskUsedBytes: {metric: system.disk.used, unit: bytes}
       diskFreePercent: {metric: system.disk.free, unsupported: "no percent-free metric; use 1 - system.disk.in_use"}
 
   Log:

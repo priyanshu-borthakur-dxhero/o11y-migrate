@@ -1,0 +1,124 @@
+# Steady, predictable load for the o11y-lab infrastructure migration test.
+# Every workload has fixed requests/limits so New Relic and Datadog see the same,
+# stable numbers. Apply: kubectl --context docker-desktop apply -f testbed/k8s/workload.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: o11y-load
+---
+# CPU: each replica spins, throttled by its 250m limit -> ~0.25 cores each.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: cpu-burner, namespace: o11y-load, labels: {app: cpu-burner}}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: cpu-burner}}
+  template:
+    metadata: {labels: {app: cpu-burner}}
+    spec:
+      containers:
+        - name: burner
+          image: busybox:1.36
+          command: ["sh", "-c", "while true; do :; done"]
+          resources:
+            requests: {cpu: 250m, memory: 16Mi}
+            limits: {cpu: 250m, memory: 32Mi}
+---
+# Memory: holds ~150 MiB resident.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: mem-holder, namespace: o11y-load, labels: {app: mem-holder}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: mem-holder}}
+  template:
+    metadata: {labels: {app: mem-holder}}
+    spec:
+      containers:
+        - name: holder
+          image: polinux/stress:1.0.4
+          command: ["stress", "--vm", "1", "--vm-bytes", "150M", "--vm-hang", "0"]
+          resources:
+            requests: {cpu: 50m, memory: 200Mi}
+            limits: {cpu: 200m, memory: 256Mi}
+---
+# Network: 3 nginx replicas behind a Service, plus a client that requests them continuously.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web, namespace: o11y-load, labels: {app: web}}
+spec:
+  replicas: 3
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web}}
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports: [{containerPort: 80}]
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: web, namespace: o11y-load}
+spec:
+  selector: {app: web}
+  ports: [{port: 80, targetPort: 80}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: loadgen, namespace: o11y-load, labels: {app: loadgen}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: loadgen}}
+  template:
+    metadata: {labels: {app: loadgen}}
+    spec:
+      containers:
+        - name: client
+          image: busybox:1.36
+          command: ["sh", "-c", "while true; do wget -q -O /dev/null http://web.o11y-load.svc/; sleep 0.05; done"]
+          resources:
+            requests: {cpu: 20m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 32Mi}
+---
+# Restarts: exits with an error every 30 s, so the restart count climbs (CrashLoopBackOff).
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: crashloop, namespace: o11y-load, labels: {app: crashloop}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: crashloop}}
+  template:
+    metadata: {labels: {app: crashloop}}
+    spec:
+      containers:
+        - name: crasher
+          image: busybox:1.36
+          command: ["sh", "-c", "sleep 30; exit 1"]
+          resources:
+            requests: {cpu: 10m, memory: 8Mi}
+            limits: {cpu: 50m, memory: 16Mi}
+---
+# Availability: the readiness probe always fails, so 0 of 2 replicas are available.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: unready, namespace: o11y-load, labels: {app: unready}}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: unready}}
+  template:
+    metadata: {labels: {app: unready}}
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          command: ["sh", "-c", "sleep infinity"]
+          readinessProbe:
+            exec: {command: ["sh", "-c", "exit 1"]}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 10m, memory: 8Mi}
+            limits: {cpu: 50m, memory: 16Mi}

@@ -1,0 +1,34 @@
+# Datadog Agent for the local Docker Desktop cluster (o11y-lab).
+# Install:  see testbed/k8s/README.md. The API key comes from the Secret
+# "datadog-secret" (key api-key), created from the keys file; no key is in this file.
+datadog:
+  site: datadoghq.com
+  clusterName: o11y-lab
+  apiKeyExistingSecret: datadog-secret
+  tags:
+    - "env:o11y-lab"
+  kubelet:
+    tlsVerify: false          # Docker Desktop kubelet uses a self-signed cert
+  kubeStateMetricsCore:
+    enabled: true
+  kubeStateMetricsEnabled: false
+  logs:
+    enabled: false
+  apm:
+    portEnabled: false
+  processAgent:
+    enabled: true
+    processCollection: false
+  orchestratorExplorer:
+    enabled: true
+  networkMonitoring:
+    enabled: false
+clusterAgent:
+  enabled: true
+  replicas: 1
+agents:
+  containers:
+    agent:
+      resources:
+        requests: {cpu: 100m, memory: 256Mi}
+        limits: {memory: 512Mi}

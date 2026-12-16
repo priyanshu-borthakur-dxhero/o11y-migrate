@@ -420,7 +420,7 @@ func (c *wctx) infraUnique(q *nrql.Query, call *nrql.Call) (string, bool, error)
 	if !ok {
 		return "", false, nil
 	}
-	tag, err := metricTag(ev, id.Name)
+	tag, err := c.b.metricTag(ev, id.Name)
 	if err != nil {
 		return "", true, err
 	}
@@ -443,10 +443,11 @@ var scaleNoteRe = regexp.MustCompile(`thresholds are divided by (\S+)`)
 // addSignal registers the query of a standard signal and returns the formula
 // that reproduces the New Relic value (in New Relic units).
 func (c *wctx) addSignal(sig *signal) string {
-	name := fmt.Sprintf("query%d", len(c.queries)+1)
-	wq := wquery{Name: name}
+	formula := ""
 	switch sig.monType {
 	case "log alert", "rum alert":
+		name := c.nextQueryName()
+		wq := wquery{Name: name}
 		ev := &eventQuery{Source: sig.source, Search: sig.search, Index: sig.index, GroupBy: sig.groupBy}
 		parts := strings.Split(sig.rollup, ", ")
 		for i := range parts {
@@ -459,32 +460,46 @@ func (c *wctx) addSignal(sig *signal) string {
 			ev.Metric = parts[1]
 		}
 		wq.Events = ev
+		c.queries = append(c.queries, wq)
+		formula = name
 	default:
 		if sig.weightedSum != "" && !c.plainAverage {
 			return c.addWeightedMean(sig)
 		}
-		wq.Metric = sig.base
-		if wq.Metric == "" {
-			wq.Metric = sig.body
+		// A signal has one metric query, or several when the attribute is an
+		// arithmetic of metrics; each gets the same aggregator and rollup method.
+		operands := sig.operands
+		if len(operands) == 0 {
+			operands = []operand{{name: "m", query: sig.body}}
 		}
-		switch sig.timeAgg {
-		case "sum":
-			wq.Aggregator, wq.RollupMethod = "sum", "sum"
-		case "min", "max":
-			wq.Aggregator, wq.RollupMethod = sig.timeAgg, sig.timeAgg
-		default: // avg, percentile
-			wq.Aggregator, wq.RollupMethod = "avg", "avg"
+		names := map[string]string{}
+		for _, o := range operands {
+			wq := wquery{Name: c.nextQueryName(), Metric: o.query}
+			switch sig.timeAgg {
+			case "sum":
+				wq.Aggregator, wq.RollupMethod = "sum", "sum"
+			case "min", "max":
+				// The aggregator and rollup act on the metric before the formula's
+				// transform: a decreasing transform swaps them.
+				ext := sig.timeAgg
+				if sig.decreasing {
+					ext = flipExtreme(ext)
+				}
+				wq.Aggregator, wq.RollupMethod = ext, ext
+			default: // avg, percentile
+				wq.Aggregator, wq.RollupMethod = "avg", "avg"
+			}
+			if sig.timeAgg == "percentile" {
+				c.percentile = true
+				wq.Percentile = true
+			}
+			c.queries = append(c.queries, wq)
+			names[o.name] = wq.Name
 		}
-		if sig.timeAgg == "percentile" {
-			c.percentile = true
-			wq.Percentile = true
+		formula = names[operands[0].name]
+		if sig.exprTmpl != "" {
+			formula = "(" + sig.expand(func(o operand) string { return names[o.name] }) + ")"
 		}
-	}
-	c.queries = append(c.queries, wq)
-
-	formula := name
-	if sig.exprTmpl != "" {
-		formula = "(" + strings.ReplaceAll(sig.exprTmpl, "{m}", name) + ")"
 	}
 	if sig.conv != nil {
 		if f := sig.conv(1); f > 0 && f != 1 {
@@ -505,6 +520,9 @@ func (c *wctx) addSignal(sig *signal) string {
 	}
 	return formula
 }
+
+// nextQueryName names the next query of the widget (query1, query2, ...).
+func (c *wctx) nextQueryName() string { return fmt.Sprintf("query%d", len(c.queries)+1) }
 
 // addWeightedMean registers the two queries of a request-weighted mean (sum of
 // the durations, number of calls) and returns the formula that divides them.

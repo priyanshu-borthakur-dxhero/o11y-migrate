@@ -73,7 +73,8 @@ func TestTestbedConditions(t *testing.T) {
 		"2007": {StatusAuto, "query alert", "max(last_5m):sum:trace.servlet.request.hits{service:inventory-service}.rollup(sum, 60) < 1", f(1), nil, true, 5, 120, nil},
 		"2008": {StatusAuto, "query alert", "min(last_5m):100 - avg:system.cpu.idle{host:*localhost*} by {host}.rollup(avg, 60) > 90", f(90), f(80), false, 0, 120,
 			[]string{"PER_POLICY"}},
-		"2009": {StatusAuto, "query alert", "min(last_10m):max:system.disk.in_use{host:*localhost*} by {host,device}.rollup(max, 300) > 0.95", f(0.95), f(0.85), false, 0, 120, nil},
+		"2009": {StatusAutoWarn, "query alert", "min(last_10m):max:system.disk.in_use{host:*localhost*} by {host,device}.rollup(max, 300) > 0.95", f(0.95), f(0.85), false, 0, 120,
+			[]string{"use_mount: true"}},
 		"2010": {StatusAuto, "query alert", "avg(last_5m):avg:datadog.agent.running{host:*localhost*} < 1", f(1), nil, true, 10, 120,
 			[]string{"heartbeat"}},
 		"2011": {StatusAuto, "log alert",
@@ -138,7 +139,7 @@ func TestTestbedConditions(t *testing.T) {
 		})
 	}
 	s := Summarize(rs)
-	if s.Total != 12 || s.Counts[StatusAuto] != 5 || s.Counts[StatusAutoWarn] != 6 || s.Counts[StatusManual] != 1 || s.Counts[StatusAutoDDSQL] != 0 {
+	if s.Total != 12 || s.Counts[StatusAuto] != 4 || s.Counts[StatusAutoWarn] != 7 || s.Counts[StatusManual] != 1 || s.Counts[StatusAutoDDSQL] != 0 {
 		t.Errorf("summary = %s", s)
 	}
 }
@@ -218,10 +219,28 @@ func TestStandardForms(t *testing.T) {
 			"sum(last_5m):sum:trace.servlet.request.hits{*}.as_count() > 10", StatusAuto},
 		{"memory used percent", rule("SELECT average(memoryUsedPercent) FROM SystemSample FACET hostname", term("CRITICAL", "ABOVE", 90, 600, "ALL")),
 			"min(last_10m):100 - avg:system.mem.pct_usable{*} by {host}.rollup(avg, 300) * 100 > 90", StatusAuto},
+		{"max of a decreasing cpu is min of idle", rule("SELECT max(cpuPercent) FROM SystemSample WHERE hostname = 'Crusader'"),
+			"max(last_5m):100 - min:system.cpu.idle{host:Crusader} > 10", StatusAutoWarn},
+		{"max cpu rollup is swapped, outer function is not", rule("SELECT max(cpuPercent) FROM SystemSample FACET hostname", term("CRITICAL", "ABOVE", 90, 600, "ALL")),
+			"min(last_10m):100 - min:system.cpu.idle{*} by {host}.rollup(min, 300) > 90", StatusAutoWarn},
+		{"min of memory used is max of pct_usable", rule("SELECT min(memoryUsedPercent) FROM SystemSample", term("CRITICAL", "BELOW", 5, 600, "AT_LEAST_ONCE")),
+			"min(last_10m):100 - max:system.mem.pct_usable{*}.rollup(max, 300) * 100 < 5", StatusAutoWarn},
+		{"average of a decreasing cpu is unchanged", rule("SELECT average(cpuPercent) FROM SystemSample WHERE hostname = 'Crusader'"),
+			"avg(last_5m):100 - avg:system.cpu.idle{host:Crusader} > 10", StatusAuto},
+		{"max of an increasing disk is not swapped", rule("SELECT max(diskUsedPercent) FROM SystemSample WHERE hostname = 'Crusader'"),
+			"max(last_5m):max:system.disk.in_use{host:Crusader} > 0.1", StatusAutoWarn},
 		{"hour window", rule("SELECT average(loadAverageOneMinute) FROM SystemSample", term("CRITICAL", "ABOVE", 4, 3600, "ALL")),
 			"min(last_1h):avg:system.load.1{*}.rollup(avg, 300) > 4", StatusAuto},
 		{"window rounded up with note", rule("SELECT average(loadAverageOneMinute) FROM SystemSample", term("CRITICAL", "ABOVE", 4, 90, "ALL")),
 			"avg(last_5m):avg:system.load.1{*} > 4", StatusAuto},
+		{"host value keeps its case", rule("SELECT average(cpuUserPercent) FROM SystemSample WHERE hostname = 'Crusader'"),
+			"avg(last_5m):avg:system.cpu.user{host:Crusader} > 10", StatusAuto},
+		{"non-host tag values are lowercased", rule("SELECT max(diskUsedBytes) FROM StorageSample WHERE hostname = 'Crusader' AND mountPoint = 'C:'"),
+			"max(last_5m):max:system.disk.used{host:Crusader,device:c:} > 10", StatusAutoWarn},
+		{"device IN list is lowercased", rule("SELECT average(receivePacketsPerSecond) FROM NetworkSample WHERE interfaceName IN ('Wi-Fi', 'Ethernet') AND fullHostname LIKE '%CRUSADER%'"),
+			"avg(last_5m):avg:system.net.packets_in.count{device IN (wi-fi,ethernet) AND host:*CRUSADER*} > 10", StatusAutoWarn},
+		{"new memory metric", rule("SELECT average(memoryTotalBytes) FROM SystemSample"),
+			"avg(last_5m):avg:system.mem.total{*} > 10", StatusAuto},
 		{"logs unknown attribute drafts DDSQL", rule("SELECT average(duration) FROM Log WHERE entity.name = 'api-gateway'"), "", StatusAutoDDSQL},
 		{"logs count with like", rule("SELECT count(*) FROM Log WHERE entity.name = 'api-gateway' AND message LIKE '%timeout%'"),
 			`logs("service:api-gateway message:*timeout*").index("*").rollup("count").last("5m") > 10`, StatusAuto},
@@ -559,5 +578,77 @@ func TestTestbedFixtureInSync(t *testing.T) {
 	got, _ := json.Marshal(inv)
 	if string(got) != string(want) {
 		t.Errorf("testbed/golden/testbed_inventory.json is out of sync with testbedInventory()")
+	}
+}
+
+// A catalog warn: on an attribute is surfaced whenever the attribute filters or
+// groups a monitor (mountPoint: Linux's device tag is the block device).
+func TestAttributeWarn(t *testing.T) {
+	for name, q := range map[string]string{
+		"facet":  "SELECT max(diskUsedPercent) FROM StorageSample WHERE hostname = 'h1' FACET mountPoint",
+		"filter": "SELECT max(diskUsedPercent) FROM StorageSample WHERE hostname = 'h1' AND mountPoint = '/'",
+		"in":     "SELECT max(diskUsedPercent) FROM StorageSample WHERE mountPoint IN ('/', '/var')",
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := tr(t, rule(q))
+			if r.Status != StatusAutoWarn || !hasReason(r, "warn: mountPoint maps to Datadog's device tag") || !hasReason(r, "use_mount: true") {
+				t.Errorf("status = %s, reasons %v", r.Status, r.Reasons)
+			}
+		})
+	}
+	t.Run("no mountPoint, no warning", func(t *testing.T) {
+		r := tr(t, rule("SELECT max(diskUsedPercent) FROM StorageSample WHERE hostname = 'h1' FACET device"))
+		if hasReason(r, "use_mount") {
+			t.Errorf("unexpected warning: %v", r.Reasons)
+		}
+	})
+}
+
+// memoryUsedBytes is total - usable: a monitor query is the arithmetic of the
+// two metric queries, each with the same aggregator, scope, group-by and rollup.
+func TestMultiMetricAttributeMonitor(t *testing.T) {
+	cases := []struct {
+		name  string
+		rule  model.AlertRule
+		query string
+		stat  Status
+	}{
+		{"average above 1e10", rule("SELECT average(memoryUsedBytes) FROM SystemSample", term("CRITICAL", "ABOVE", 1e10, 300, "ALL")),
+			"avg(last_5m):avg:system.mem.total{*} - avg:system.mem.usable{*} > 10000000000", StatusAuto},
+		{"scope and facet reach both operands", rule("SELECT average(memoryUsedBytes) FROM SystemSample WHERE hostname = 'Crusader' FACET hostname", term("CRITICAL", "ABOVE", 1e10, 300, "ALL")),
+			"avg(last_5m):avg:system.mem.total{host:Crusader} by {host} - avg:system.mem.usable{host:Crusader} by {host} > 10000000000", StatusAuto},
+		{"each operand is rolled up per bucket", rule("SELECT average(memoryUsedBytes) FROM SystemSample FACET hostname", term("CRITICAL", "ABOVE", 1e10, 600, "ALL")),
+			"min(last_10m):avg:system.mem.total{*} by {host}.rollup(avg, 300) - avg:system.mem.usable{*} by {host}.rollup(avg, 300) > 10000000000", StatusAuto},
+		{"at least once uses max over the buckets", rule("SELECT average(memoryUsedBytes) FROM SystemSample", term("CRITICAL", "ABOVE", 1e10, 600, "AT_LEAST_ONCE")),
+			"max(last_10m):avg:system.mem.total{*}.rollup(avg, 300) - avg:system.mem.usable{*}.rollup(avg, 300) > 10000000000", StatusAuto},
+		{"below", rule("SELECT average(memoryUsedBytes) FROM SystemSample", term("CRITICAL", "BELOW", 1e9, 600, "ALL")),
+			"max(last_10m):avg:system.mem.total{*}.rollup(avg, 300) - avg:system.mem.usable{*}.rollup(avg, 300) < 1000000000", StatusAuto},
+		{"sum distributes", rule("SELECT sum(memoryUsedBytes) FROM SystemSample", term("CRITICAL", "ABOVE", 1e10, 300, "ALL")),
+			"sum(last_5m):sum:system.mem.total{*} - sum:system.mem.usable{*} > 10000000000", StatusAuto},
+		{"single-metric attributes are unchanged", rule("SELECT average(memoryUsedPercent) FROM SystemSample FACET hostname", term("CRITICAL", "ABOVE", 90, 300, "ALL")),
+			"avg(last_5m):100 - avg:system.mem.pct_usable{*} by {host} * 100 > 90", StatusAuto},
+		{"memoryTotalBytes is unchanged", rule("SELECT max(memoryTotalBytes) FROM SystemSample"),
+			"max(last_5m):max:system.mem.total{*} > 10", StatusAutoWarn},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := tr(t, tc.rule)
+			if r.Status != tc.stat || r.Monitor.Query != tc.query {
+				t.Errorf("status = %s query =\n%s\nwant %s\n%s\nreasons %v", r.Status, r.Monitor.Query, tc.stat, tc.query, r.Reasons)
+			}
+		})
+	}
+	// max and min of an arithmetic of metrics are not exact: manual, with the reason
+	for _, fn := range []string{"max", "min"} {
+		r := tr(t, rule("SELECT "+fn+"(memoryUsedBytes) FROM SystemSample WHERE hostname = 'Crusader'"))
+		if r.Status != StatusManual || !hasReason(r, "several metrics (system.mem.total, system.mem.usable)") || !hasReason(r, "use average() or latest()") {
+			t.Errorf("%s: status = %s, reasons %v", fn, r.Status, r.Reasons)
+		}
+	}
+	// a baseline cannot wrap arithmetic in anomalies()
+	b := rule("SELECT average(memoryUsedBytes) FROM SystemSample")
+	b.Type = "BASELINE"
+	if r := tr(t, b); r.Status == StatusAuto && strings.Contains(r.Monitor.Query, "anomalies(") {
+		t.Errorf("baseline over an arithmetic must not be wrapped in anomalies(): %s", r.Monitor.Query)
 	}
 }
