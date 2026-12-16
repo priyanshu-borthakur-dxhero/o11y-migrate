@@ -116,8 +116,10 @@ type Event struct {
 	DurationAttribute string                `yaml:"duration_attribute"`
 	ErrorsOnly        bool                  `yaml:"errors_only"`
 	HeartbeatMetric   string                `yaml:"heartbeat_metric"`
-	Operation         string                `yaml:"operation"` // fixed <op> of the trace metrics (else from the service)
-	Query             string                `yaml:"query"`     // fixed log/RUM search prefix
+	UniqueMetric      string                `yaml:"unique_metric"`
+	ScopeTags         []string              `yaml:"scope_tags"` // "tag:value" terms added to every metric scope of the event
+	Operation         string                `yaml:"operation"`  // fixed <op> of the trace metrics (else from the service)
+	Query             string                `yaml:"query"`      // fixed log/RUM search prefix
 	PassthroughPrefix string                `yaml:"passthrough_prefix"`
 	DDSQL             DDSQLSource           `yaml:"ddsql"`
 	Attributes        map[string]*Attribute `yaml:"attributes"`
@@ -450,6 +452,12 @@ func inheritEvent(e, p *Event) {
 	}
 	if e.HeartbeatMetric == "" {
 		e.HeartbeatMetric = p.HeartbeatMetric
+	}
+	if e.ScopeTags == nil {
+		e.ScopeTags = p.ScopeTags
+	}
+	if e.UniqueMetric == "" {
+		e.UniqueMetric = p.UniqueMetric
 	}
 	if e.Operation == "" {
 		e.Operation = p.Operation

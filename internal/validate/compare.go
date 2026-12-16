@@ -110,6 +110,7 @@ var (
 	rePctQuery = regexp.MustCompile(`^p\d+:`)
 	reTop      = regexp.MustCompile(`^top\((.*),\s*\d+\s*,\s*"[a-z]+"\s*,\s*"(?:asc|desc)"\s*\)$`)
 	reShift    = regexp.MustCompile(`calendar_shift\(|hour_before\(|timeshift\(|day_before\(|week_before\(|month_before\(`)
+	reCountNN  = regexp.MustCompile(`^\(?\s*count_not_null\(\s*(query\d+)\s*\)\s*\)?$`)
 )
 
 // ddPlan is the Datadog side of a widget: its queries and formulas ready for the
@@ -276,6 +277,44 @@ func buildDD(queries, formulas []any) (*ddPlan, error) {
 		return nil, fmt.Errorf("the request has no formulas")
 	}
 	return p, nil
+}
+
+// countGroupFormulas turns count_not_null(queryN) formulas into plain queryN
+// ones when every formula is of that form. The translator writes
+// uniqueCount(podName) as count_not_null over a query grouped by pod_name; the
+// scalar request then returns one row per pod and the caller counts the rows
+// that have a value, which is the number New Relic's uniqueCount returns. ok is
+// false when any formula is something else.
+func countGroupFormulas(formulas []string) ([]string, bool) {
+	if len(formulas) == 0 {
+		return nil, false
+	}
+	out := make([]string, len(formulas))
+	for i, f := range formulas {
+		m := reCountNN.FindStringSubmatch(strings.TrimSpace(f))
+		if m == nil {
+			return nil, false
+		}
+		out[i] = m[1]
+	}
+	return out, true
+}
+
+// collapseGroups folds the per-group rows of a count_not_null request into the
+// one row of the ungrouped New Relic query: each cell is the number of groups
+// that have a value for that formula.
+func collapseGroups(rows []ddRow, nCols int) []ddRow {
+	cells := make([]*float64, nCols)
+	for j := range cells {
+		n := 0.0
+		for _, r := range rows {
+			if j < len(r.Cells) && r.Cells[j] != nil {
+				n++
+			}
+		}
+		cells[j] = &n
+	}
+	return []ddRow{{Cells: cells}}
 }
 
 // request renders the scalar request with the group-by tags at the dropped
@@ -493,6 +532,10 @@ var groupRules = []explainRule{
 	{"skips loopback and virtual interfaces", "interface New Relic does not report", func(_ nrCol, s SeriesResult) bool {
 		return s.NR == nil && s.DD != nil
 	}},
+	// K8sContainerSample.containerImage warn: New Relic's value includes the image
+	// tag ("nginx:1.27-alpine"), Datadog's image_name does not ("nginx"), so the
+	// group values never line up.
+	{"image_name tag, which has no tag part", "New Relic's containerImage includes the image tag", func(nrCol, SeriesResult) bool { return true }},
 }
 
 // explainedBy returns the label and warn text of the first warning that accounts
@@ -576,7 +619,15 @@ func (r *runner) compareWidget(ctx context.Context, it Item, w tdd.WidgetResult,
 	if err != nil {
 		return valid(it, "not compared: "+err.Error())
 	}
-	if len(facets) != len(dd.tags) {
+	// uniqueCount over infrastructure data: no New Relic facet, one Datadog group
+	// per counted entity (count_not_null of a query grouped by pod_name or host).
+	countGroups := false
+	if len(facets) == 0 && len(dd.tags) > 0 {
+		if fs, ok := countGroupFormulas(dd.formulas); ok {
+			dd.formulas, countGroups = fs, true
+		}
+	}
+	if len(facets) != len(dd.tags) && !countGroups {
 		return valid(it, fmt.Sprintf("not compared: the New Relic query facets by %d attribute(s) %v, the Datadog query groups by %d tag(s) %v", len(facets), facets, len(dd.tags), dd.tags))
 	}
 	drop := map[int]bool{}
@@ -589,11 +640,13 @@ func (r *runner) compareWidget(ctx context.Context, it Item, w tdd.WidgetResult,
 	}
 	var tags []string
 	for i, t := range dd.tags {
-		if !drop[i] {
+		if !drop[i] && !countGroups {
 			tags = append(tags, t)
 		}
 	}
-	if len(dropped) > 0 {
+	if countGroups {
+		it.Checks = append(it.Checks, fmt.Sprintf("compared as the number of %s series with a value (count_not_null)", strings.Join(dd.tags, ", ")))
+	} else if len(dropped) > 0 {
 		it.Checks = append(it.Checks, fmt.Sprintf("compared per %s; %s values differ by design", orAll(tags), strings.Join(dropped, ", ")))
 	} else if len(tags) > 0 {
 		it.Checks = append(it.Checks, "compared per "+strings.Join(tags, ", "))
@@ -631,11 +684,18 @@ func (r *runner) compareWidget(ctx context.Context, it Item, w tdd.WidgetResult,
 		it.Detail = "datadog scalar query: " + err.Error()
 		return it
 	}
-	ddRows, err := parseScalar(sc, len(tags))
+	nGroupTags := len(tags)
+	if countGroups {
+		nGroupTags = len(dd.tags)
+	}
+	ddRows, err := parseScalar(sc, nGroupTags)
 	if err != nil {
 		it.Verdict = VerdictError
 		it.Detail = err.Error()
 		return it
+	}
+	if countGroups {
+		ddRows = collapseGroups(ddRows, len(cols))
 	}
 	// A request with several formulas answers one number column per formula.
 	for i := range ddRows {
@@ -689,6 +749,26 @@ func (r *runner) compareWidget(ctx context.Context, it Item, w tdd.WidgetResult,
 	}
 	sort.Strings(keys)
 
+	// The largest value of each column across all groups: the scale the chart is
+	// read at (see negligibleShare).
+	colMax := make([]float64, len(cols))
+	for _, k := range keys {
+		var rows [][]*float64
+		if e, ok := nrByKey[k]; ok {
+			rows = append(rows, e.cells)
+		}
+		if e, ok := ddByKey[k]; ok {
+			rows = append(rows, e.Cells)
+		}
+		for _, cells := range rows {
+			for j := range cols {
+				if j < len(cells) && cells[j] != nil {
+					colMax[j] = math.Max(colMax[j], math.Abs(*cells[j]))
+				}
+			}
+		}
+	}
+
 	warns := widgetWarns(w.Reasons)
 	var explainedText []string
 	for _, k := range keys {
@@ -713,6 +793,10 @@ func (r *runner) compareWidget(ctx context.Context, it Item, w tdd.WidgetResult,
 			if !ok {
 				continue
 			}
+			if negligible(s, colMax[j], len(keys)) {
+				s.Verdict = VerdictMatch
+				s.Note = fmt.Sprintf("negligible: the difference is %.2g%% of the widget's largest value", math.Abs(*s.DD-*s.NR)/colMax[j]*100)
+			}
 			if s.Verdict == VerdictClose || s.Verdict == VerdictDifferent || s.Verdict == VerdictNoData {
 				if lbl, text, ok := explainedBy(warns, c, s); ok {
 					s.Verdict = VerdictExplained
@@ -725,6 +809,22 @@ func (r *runner) compareWidget(ctx context.Context, it Item, w tdd.WidgetResult,
 		}
 	}
 	return finishWidget(it, explainedText)
+}
+
+// negligibleShare: a relative difference on a group whose absolute difference is
+// below this share of the widget's largest value in the same column cannot be
+// seen on the chart (an idle container at 0.000002 vs 0.0000015 cores next to
+// one at 0.25 cores is 100% apart but invisible), so it is a match.
+const negligibleShare = 0.001
+
+func negligible(s SeriesResult, colMax float64, groups int) bool {
+	if groups < 2 || s.NR == nil || s.DD == nil || s.DiffUnit != "rel" || colMax <= 0 {
+		return false
+	}
+	if s.Verdict != VerdictClose && s.Verdict != VerdictDifferent {
+		return false
+	}
+	return math.Abs(*s.DD-*s.NR) <= negligibleShare*colMax
 }
 
 func appendUnique(s []string, v string) []string {

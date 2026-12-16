@@ -1,0 +1,184 @@
+{
+  "guid": "GOLDEN-K8S-1",
+  "name": "Golden containers",
+  "description": "K8sContainerSample: nanocores to cores, usage/limit ratios, bytes, pod count",
+  "pages": [
+    {
+      "guid": "GOLDEN-K8S-1-p1",
+      "name": "Containers",
+      "widgets": [
+        {
+          "id": "gk-1",
+          "title": "Pods",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT uniqueCount(podName) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' SINCE 30 minutes ago"
+            }
+          ]
+        },
+        {
+          "id": "gk-2",
+          "title": "CPU cores",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(cpuUsedCores) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' SINCE 30 minutes ago"
+            }
+          ]
+        },
+        {
+          "id": "gk-3",
+          "title": "CPU by container",
+          "visualization": "viz.bar",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(cpuUsedCores) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName SINCE 30 minutes ago"
+            }
+          ]
+        },
+        {
+          "id": "gk-4",
+          "title": "CPU % of limit",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 7,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(cpuCoresUtilization) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName TIMESERIES AUTO SINCE 30 minutes ago"
+            }
+          ]
+        },
+        {
+          "id": "gk-5",
+          "title": "Working set MB",
+          "visualization": "viz.line",
+          "layout": {
+            "column": 1,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(memoryWorkingSetBytes) / 1e6 AS 'MB' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName TIMESERIES AUTO SINCE 30 minutes ago"
+            }
+          ]
+        },
+        {
+          "id": "gk-6",
+          "title": "Restarts by pod",
+          "visualization": "viz.bar",
+          "layout": {
+            "column": 7,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT max(restartCount) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET podName SINCE 30 minutes ago"
+            }
+          ]
+        },
+        {
+          "id": "gk-7",
+          "title": "Limits and requests",
+          "visualization": "viz.table",
+          "layout": {
+            "column": 1,
+            "row": 10,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT latest(cpuLimitCores) AS 'CPU limit', latest(cpuRequestedCores) AS 'CPU request', latest(memoryLimitBytes) / 1e6 AS 'Mem limit MB', latest(memoryRequestedBytes) / 1e6 AS 'Mem request MB' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName SINCE 30 minutes ago"
+            }
+          ]
+        },
+        {
+          "id": "gk-8",
+          "title": "Image",
+          "visualization": "viz.bar",
+          "layout": {
+            "column": 7,
+            "row": 10,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(cpuUsedCores) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerImage SINCE 30 minutes ago"
+            }
+          ]
+        },
+        {
+          "id": "gk-9",
+          "title": "Container status",
+          "visualization": "viz.table",
+          "layout": {
+            "column": 1,
+            "row": 13,
+            "width": 6,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT latest(status) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName SINCE 30 minutes ago"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -117,6 +117,13 @@ type Result struct {
 	DDSQL          string `json:"ddsql,omitempty"`
 	DDSQLPlacement string `json:"ddsqlPlacement,omitempty"`
 
+	// ValueScale is set when the monitor query is in another unit than the New
+	// Relic value: the query value is the New Relic value times ValueScale (the
+	// thresholds are already scaled). container.cpu.usage is nanocores, New
+	// Relic's cpuUsedCores is cores: 1e9. Validation divides the Datadog value by
+	// it. 0 means the same unit.
+	ValueScale float64 `json:"valueScale,omitempty"`
+
 	// Handles are the @handles written into the message body.
 	Handles []string `json:"handles,omitempty"`
 

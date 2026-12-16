@@ -403,8 +403,12 @@ func (c *wctx) single(q *nrql.Query, call *nrql.Call) ([]series, error) {
 	return []series{{Formula: c.addSignal(sig)}}, nil
 }
 
-// infraUnique handles uniqueCount(hostname) over host samples: the number of
-// hosts reporting the Agent heartbeat.
+// infraUnique handles uniqueCount(<tag attribute>) over infrastructure samples
+// (hostname of a host sample, podName of a container sample): the number of
+// groups of the tag that report a metric every entity of the table has. The
+// metric is the event's unique_metric (container.cpu.usage), else its
+// heartbeat_metric (the Agent heartbeat). The query is grouped by the tag and
+// count_not_null counts its series.
 func (c *wctx) infraUnique(q *nrql.Query, call *nrql.Call) (string, bool, error) {
 	if !strings.EqualFold(call.Name, "uniqueCount") && !strings.EqualFold(call.Name, "uniques") {
 		return "", false, nil
@@ -413,7 +417,14 @@ func (c *wctx) infraUnique(q *nrql.Query, call *nrql.Call) (string, bool, error)
 		return "", false, nil
 	}
 	ev, ok := c.cat.Event(q.From[0])
-	if !ok || ev.Kind != mapping.KindInfra || ev.HeartbeatMetric == "" {
+	if !ok || ev.Kind != mapping.KindInfra {
+		return "", false, nil
+	}
+	presence, what, seen := ev.UniqueMetric, "", ""
+	if presence == "" {
+		presence, what, seen = ev.HeartbeatMetric, "the Agent heartbeat ", "hosts"
+	}
+	if presence == "" {
 		return "", false, nil
 	}
 	id, ok := call.Args[0].(*nrql.Ident)
@@ -424,17 +435,25 @@ func (c *wctx) infraUnique(q *nrql.Query, call *nrql.Call) (string, bool, error)
 	if err != nil {
 		return "", true, err
 	}
-	terms, _, err := c.b.whereTerms(q.Where, ev)
+	if len(q.Facet) > 0 {
+		// The query is grouped by the counted tag, so a FACET would have no group
+		// of its own: count_not_null would still count every group of the tag.
+		return "", true, cannot("%s(%s) of %s with FACET has no Datadog formula form (count_not_null counts every %s series, not one count per facet value)", call.Name, id.Name, ev.Name, tag)
+	}
+	terms, _, err := c.b.scopeTerms(q.Where, ev)
 	if err != nil {
 		return "", true, err
 	}
 	name := fmt.Sprintf("query%d", len(c.queries)+1)
 	c.queries = append(c.queries, wquery{
 		Name:       name,
-		Metric:     fmt.Sprintf("avg:%s%s by {%s}", ev.HeartbeatMetric, renderScope(terms), tag),
+		Metric:     fmt.Sprintf("avg:%s%s by {%s}", presence, renderScope(terms), tag),
 		Aggregator: "avg", RollupMethod: "avg",
 	})
-	c.b.warn("%s(%s) of %s is computed as the number of %s groups reporting the Agent heartbeat %s (count_not_null); it counts hosts seen, not distinct values of a New Relic attribute", call.Name, id.Name, ev.Name, tag, ev.HeartbeatMetric)
+	if seen == "" {
+		seen = tag + " groups"
+	}
+	c.b.warn("%s(%s) of %s is computed as the number of %s groups reporting %s%s (count_not_null); it counts %s seen, not distinct values of a New Relic attribute", call.Name, id.Name, ev.Name, tag, what, presence, seen)
 	return "count_not_null(" + name + ")", true, nil
 }
 

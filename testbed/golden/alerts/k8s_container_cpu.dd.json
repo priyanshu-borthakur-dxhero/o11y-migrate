@@ -1,0 +1,11 @@
+{
+  "_status": "auto",
+  "name": "container CPU near its limit",
+  "type": "query alert",
+  "query": "min(last_5m):avg:container.cpu.usage{pod_name:*,kube_namespace:o11y-load} by {kube_container_name}.rollup(avg, 60) / avg:container.cpu.limit{pod_name:*,kube_namespace:o11y-load} by {kube_container_name}.rollup(avg, 60) * 100 > 90",
+  "options": {
+    "thresholds": {"critical": 90, "warning": 75},
+    "notify_no_data": false,
+    "evaluation_delay": 120
+  }
+}

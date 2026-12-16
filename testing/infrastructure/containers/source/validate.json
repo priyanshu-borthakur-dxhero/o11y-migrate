@@ -1,0 +1,1009 @@
+[
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Containers / Containers",
+    "name": "Pods in o11y-load",
+    "status": "auto_warn",
+    "verdict": "match",
+    "nr": 10,
+    "dd": 10,
+    "relDiff": 0,
+    "series": [
+      {
+        "column": "uniquecount(podName)",
+        "kind": "count",
+        "nr": 10,
+        "dd": 10,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared as the number of pod_name series with a value (count_not_null)"
+    ],
+    "detail": "1 series: 1 match",
+    "nrql": "SELECT uniqueCount(podName) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load'",
+    "nrqlRun": "SELECT uniqueCount(podName) AS 'c0' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' SINCE 1797419400000 UNTIL 1797420300000",
+    "ddQuery": "avg:container.cpu.usage{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {pod_name}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Containers / Containers",
+    "name": "Average CPU cores per container",
+    "status": "auto",
+    "verdict": "match",
+    "nr": 0.06353239968598133,
+    "dd": 0.059464877978403115,
+    "relDiff": 0.06402279353027067,
+    "series": [
+      {
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.06353239968598133,
+        "dd": 0.059464877978403115,
+        "diff": -0.06402279353027067,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "detail": "1 series: 1 match",
+    "nrql": "SELECT average(cpuUsedCores) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load'",
+    "nrqlRun": "SELECT average(cpuUsedCores) AS 'c0' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' SINCE 1797419400000 UNTIL 1797420300000",
+    "ddQuery": "avg:container.cpu.usage{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Containers / Containers",
+    "name": "Crashloop restarts",
+    "status": "auto",
+    "verdict": "match",
+    "nr": 22,
+    "dd": 22,
+    "relDiff": 0,
+    "series": [
+      {
+        "column": "latest(restartCount)",
+        "kind": "average",
+        "nr": 22,
+        "dd": 22,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "detail": "1 series: 1 match",
+    "nrql": "SELECT latest(restartCount) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' AND containerName = 'crasher'",
+    "nrqlRun": "SELECT latest(restartCount) AS 'c0' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' AND containerName = 'crasher' SINCE 1797419400000 UNTIL 1797420300000",
+    "ddQuery": "avg:kubernetes_state.container.restarts{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load,kube_container_name:crasher}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Containers / Containers",
+    "name": "CPU cores by container",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "kube_container_name=app",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.002098362966101695,
+        "dd": 0.0019255404307417364,
+        "diff": -0.08236064882570128,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=burner",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.2499749662966102,
+        "dd": 0.2500014924164051,
+        "diff": 0.00010610384577521135,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=client",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.06446086406779661,
+        "dd": 0.06405750518920027,
+        "diff": -0.0062574227700719146,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=crasher",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=holder",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.000002246949152542373,
+        "dd": 0.0000014897519798008513,
+        "diff": -0.3369890110262486,
+        "diffUnit": "rel",
+        "verdict": "match",
+        "note": "negligible: the difference is 0.0003% of the widget's largest value"
+      },
+      {
+        "key": "kube_container_name=nginx",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.002496369655367231,
+        "dd": 0.0024877971280993214,
+        "diff": -0.0034339975449863727,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per kube_container_name"
+    ],
+    "detail": "6 series: 6 match",
+    "nrql": "SELECT average(cpuUsedCores) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName",
+    "nrqlRun": "SELECT average(cpuUsedCores) AS 'c0' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName LIMIT MAX SINCE 1797419400000 UNTIL 1797420300000",
+    "ddQuery": "avg:container.cpu.usage{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Containers / Containers",
+    "name": "CPU cores by pod",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "pod_name=cpu-burner-6d6ddb86d7-ngjhh",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.24997947538983054,
+        "dd": 0.25001147774850924,
+        "diff": 0.0001280035579442187,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=cpu-burner-6d6ddb86d7-phg4m",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.24997045720338987,
+        "dd": 0.24999150708430107,
+        "diff": 0.0000842023841398018,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=crashloop-54445f5d87-8b9pm",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=loadgen-74d8669bb7-7qfhq",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.06446086406779661,
+        "dd": 0.06405750518920027,
+        "diff": -0.0062574227700719146,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=mem-holder-79575984f-9d9vt",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.000002246949152542373,
+        "dd": 0.0000014897519798008513,
+        "diff": -0.3369890110262486,
+        "diffUnit": "rel",
+        "verdict": "match",
+        "note": "negligible: the difference is 0.0003% of the widget's largest value"
+      },
+      {
+        "key": "pod_name=unready-76477d594-8xm4d",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.00217229420338983,
+        "dd": 0.0019520470216142635,
+        "diff": -0.10138920475498873,
+        "diffUnit": "rel",
+        "verdict": "match",
+        "note": "negligible: the difference is 0.088% of the widget's largest value"
+      },
+      {
+        "key": "pod_name=unready-76477d594-rsxmp",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.002024431728813559,
+        "dd": 0.0018990338398692113,
+        "diff": -0.06194226614786295,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=web-696d97478d-sqcdb",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.0023905204237288135,
+        "dd": 0.0024484343773790713,
+        "diff": 0.023653463693093506,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=web-696d97478d-x47cd",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.0024980688305084745,
+        "dd": 0.0024590452845241,
+        "diff": -0.015621485488224656,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=web-696d97478d-z75d8",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.002600519711864406,
+        "dd": 0.002555911722394792,
+        "diff": -0.017153490229702088,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per pod_name"
+    ],
+    "detail": "10 series: 10 match",
+    "nrql": "SELECT average(cpuUsedCores) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET podName TIMESERIES AUTO",
+    "nrqlRun": "SELECT average(cpuUsedCores) AS 'c0' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET podName LIMIT MAX SINCE 1797419400000 UNTIL 1797420300000",
+    "ddQuery": "avg:container.cpu.usage{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {pod_name}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Containers / Containers",
+    "name": "CPU % of limit by container",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "kube_container_name=app",
+        "column": "average(cpuCoresUtilization)",
+        "kind": "average",
+        "nr": 4.196725932203388,
+        "dd": 3.8510808614834726,
+        "diff": -0.08236064882570089,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=burner",
+        "column": "average(cpuCoresUtilization)",
+        "kind": "average",
+        "nr": 99.98998651864406,
+        "dd": 100.00059696656206,
+        "diff": 0.00010610384577549556,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=client",
+        "column": "average(cpuCoresUtilization)",
+        "kind": "average",
+        "nr": 64.4608640677966,
+        "dd": 64.05750518920027,
+        "diff": -0.006257422770071837,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=crasher",
+        "column": "average(cpuCoresUtilization)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=holder",
+        "column": "average(cpuCoresUtilization)",
+        "kind": "average",
+        "nr": 0.0011234745762711863,
+        "dd": 0.0007448759899004256,
+        "diff": -0.33698901102624856,
+        "diffUnit": "rel",
+        "verdict": "match",
+        "note": "negligible: the difference is 0.00038% of the widget's largest value"
+      },
+      {
+        "key": "kube_container_name=nginx",
+        "column": "average(cpuCoresUtilization)",
+        "kind": "average",
+        "nr": 1.2481848276836156,
+        "dd": 1.2438985640496607,
+        "diff": -0.0034339975449864737,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per kube_container_name"
+    ],
+    "detail": "6 series: 6 match",
+    "nrql": "SELECT average(cpuCoresUtilization) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName TIMESERIES AUTO",
+    "nrqlRun": "SELECT average(cpuCoresUtilization) AS 'c0' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName LIMIT MAX SINCE 1797419400000 UNTIL 1797420300000",
+    "ddQuery": "avg:container.cpu.usage{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}; avg:container.cpu.limit{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Containers / Containers",
+    "name": "CPU cores by namespace",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "kube_namespace=datadog",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.036223633197740114,
+        "dd": 0.040051138209884256,
+        "diff": 0.09556544915369093,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_namespace=kube-system",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.028177389378531044,
+        "dd": 0.027808815338556517,
+        "diff": -0.01308048928959159,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_namespace=newrelic",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.008500777286252356,
+        "dd": 0.007933464640615845,
+        "diff": -0.06673656143820897,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_namespace=o11y-load",
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 0.06353239968598133,
+        "dd": 0.059464877978403115,
+        "diff": -0.06402279353027067,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per kube_namespace"
+    ],
+    "detail": "4 series: 4 match",
+    "nrql": "SELECT average(cpuUsedCores) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' FACET namespaceName TIMESERIES AUTO",
+    "nrqlRun": "SELECT average(cpuUsedCores) AS 'c0' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' FACET namespaceName LIMIT MAX SINCE 1797419400000 UNTIL 1797420300000",
+    "ddQuery": "avg:container.cpu.usage{pod_name:*,kube_cluster_name:o11y-lab} by {kube_namespace}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Containers / Containers",
+    "name": "Memory working set MB by container",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "kube_container_name=app",
+        "column": "MB",
+        "kind": "average",
+        "nr": 0.3860306440677966,
+        "dd": 0.3847509333333333,
+        "diff": -0.003315049605850743,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=burner",
+        "column": "MB",
+        "kind": "average",
+        "nr": 0.374784,
+        "dd": 0.374784,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=client",
+        "column": "MB",
+        "kind": "average",
+        "nr": 0.8287110508474576,
+        "dd": 0.9496576,
+        "diff": 0.12735805952855264,
+        "diffUnit": "rel",
+        "verdict": "match",
+        "note": "negligible: the difference is 0.077% of the widget's largest value"
+      },
+      {
+        "key": "kube_container_name=crasher",
+        "column": "MB",
+        "kind": "average",
+        "nr": 0.37410133333333334,
+        "dd": 0.3737246896551724,
+        "diff": -0.0010067958721369419,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=holder",
+        "column": "MB",
+        "kind": "average",
+        "nr": 157.87608515254237,
+        "dd": 157.87595093333334,
+        "diff": -8.501554171480556e-7,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=nginx",
+        "column": "MB",
+        "kind": "average",
+        "nr": 12.565347796610169,
+        "dd": 11.866521599999993,
+        "diff": -0.055615348490290276,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per kube_container_name"
+    ],
+    "detail": "6 series: 6 match",
+    "nrql": "SELECT average(memoryWorkingSetBytes) / 1e6 AS 'MB' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName TIMESERIES AUTO",
+    "nrqlRun": "SELECT average(memoryWorkingSetBytes) / 1e6 AS 'c0' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName LIMIT MAX SINCE 1797419400000 UNTIL 1797420300000",
+    "ddQuery": "avg:container.memory.working_set{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Containers / Containers",
+    "name": "Memory % of limit by container",
+    "status": "auto",
+    "verdict": "close",
+    "series": [
+      {
+        "key": "kube_container_name=app",
+        "column": "average(memoryWorkingSetUtilization)",
+        "kind": "average",
+        "nr": 2.300921941207627,
+        "dd": 2.2932942708333335,
+        "diff": -0.003315049605850748,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=burner",
+        "column": "average(memoryWorkingSetUtilization)",
+        "kind": "average",
+        "nr": 1.116943359375,
+        "dd": 1.116943359375,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=client",
+        "column": "average(memoryWorkingSetUtilization)",
+        "kind": "average",
+        "nr": 2.4697513903601696,
+        "dd": 2.8302001953125,
+        "diff": 0.12735805952855256,
+        "diffUnit": "rel",
+        "verdict": "close"
+      },
+      {
+        "key": "kube_container_name=crasher",
+        "column": "average(memoryWorkingSetUtilization)",
+        "kind": "average",
+        "nr": 2.2298177083333335,
+        "dd": 2.2275727370689653,
+        "diff": -0.0010067958721370867,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=holder",
+        "column": "average(memoryWorkingSetUtilization)",
+        "kind": "average",
+        "nr": 58.81342483779132,
+        "dd": 58.813374837239586,
+        "diff": -8.501554172179448e-7,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=nginx",
+        "column": "average(memoryWorkingSetUtilization)",
+        "kind": "average",
+        "nr": 18.72382729740466,
+        "dd": 17.682495117187493,
+        "diff": -0.05561534849029016,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per kube_container_name"
+    ],
+    "detail": "6 series: 5 match, 1 close",
+    "nrql": "SELECT average(memoryWorkingSetUtilization) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName TIMESERIES AUTO",
+    "nrqlRun": "SELECT average(memoryWorkingSetUtilization) AS 'c0' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName LIMIT MAX SINCE 1797419400000 UNTIL 1797420300000",
+    "ddQuery": "avg:container.memory.working_set{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}; avg:container.memory.limit{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Containers / Containers",
+    "name": "Restarts by pod",
+    "status": "auto_warn",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "pod_name=cpu-burner-6d6ddb86d7-ngjhh",
+        "column": "max(restartCount)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=cpu-burner-6d6ddb86d7-phg4m",
+        "column": "max(restartCount)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=crashloop-54445f5d87-8b9pm",
+        "column": "max(restartCount)",
+        "kind": "average",
+        "nr": 22,
+        "dd": 22,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=loadgen-74d8669bb7-7qfhq",
+        "column": "max(restartCount)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=mem-holder-79575984f-9d9vt",
+        "column": "max(restartCount)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=unready-76477d594-8xm4d",
+        "column": "max(restartCount)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=unready-76477d594-rsxmp",
+        "column": "max(restartCount)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=web-696d97478d-sqcdb",
+        "column": "max(restartCount)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=web-696d97478d-x47cd",
+        "column": "max(restartCount)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "pod_name=web-696d97478d-z75d8",
+        "column": "max(restartCount)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per pod_name"
+    ],
+    "detail": "10 series: 10 match",
+    "nrql": "SELECT max(restartCount) FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET podName",
+    "nrqlRun": "SELECT max(restartCount) AS 'c0' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET podName LIMIT MAX SINCE 1797419400000 UNTIL 1797420300000",
+    "ddQuery": "max:kubernetes_state.container.restarts{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {pod_name}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Containers / Containers",
+    "name": "Limits and requests by container",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "kube_container_name=app",
+        "column": "CPU limit",
+        "kind": "average",
+        "nr": 0.05,
+        "dd": 0.05,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=app",
+        "column": "CPU request",
+        "kind": "average",
+        "nr": 0.01,
+        "dd": 0.01,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=app",
+        "column": "Mem limit MB",
+        "kind": "average",
+        "nr": 16.777216,
+        "dd": 16.777216,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=app",
+        "column": "Mem request MB",
+        "kind": "average",
+        "nr": 8.388608,
+        "dd": 8.388608,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=burner",
+        "column": "CPU limit",
+        "kind": "average",
+        "nr": 0.25,
+        "dd": 0.25,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=burner",
+        "column": "CPU request",
+        "kind": "average",
+        "nr": 0.25,
+        "dd": 0.25,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=burner",
+        "column": "Mem limit MB",
+        "kind": "average",
+        "nr": 33.554432,
+        "dd": 33.554432,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=burner",
+        "column": "Mem request MB",
+        "kind": "average",
+        "nr": 16.777216,
+        "dd": 16.777216,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=client",
+        "column": "CPU limit",
+        "kind": "average",
+        "nr": 0.1,
+        "dd": 0.1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=client",
+        "column": "CPU request",
+        "kind": "average",
+        "nr": 0.02,
+        "dd": 0.02,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=client",
+        "column": "Mem limit MB",
+        "kind": "average",
+        "nr": 33.554432,
+        "dd": 33.554432,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=client",
+        "column": "Mem request MB",
+        "kind": "average",
+        "nr": 16.777216,
+        "dd": 16.777216,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=crasher",
+        "column": "CPU limit",
+        "kind": "average",
+        "nr": 0.05,
+        "dd": 0.05,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=crasher",
+        "column": "CPU request",
+        "kind": "average",
+        "nr": 0.01,
+        "dd": 0.01,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=crasher",
+        "column": "Mem limit MB",
+        "kind": "average",
+        "nr": 16.777216,
+        "dd": 16.777216,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=crasher",
+        "column": "Mem request MB",
+        "kind": "average",
+        "nr": 8.388608,
+        "dd": 8.388608,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=holder",
+        "column": "CPU limit",
+        "kind": "average",
+        "nr": 0.2,
+        "dd": 0.2,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=holder",
+        "column": "CPU request",
+        "kind": "average",
+        "nr": 0.05,
+        "dd": 0.05,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=holder",
+        "column": "Mem limit MB",
+        "kind": "average",
+        "nr": 268.435456,
+        "dd": 268.435456,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=holder",
+        "column": "Mem request MB",
+        "kind": "average",
+        "nr": 209.7152,
+        "dd": 209.7152,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=nginx",
+        "column": "CPU limit",
+        "kind": "average",
+        "nr": 0.2,
+        "dd": 0.20000000000000004,
+        "diff": 1.3877787807814454e-16,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=nginx",
+        "column": "CPU request",
+        "kind": "average",
+        "nr": 0.02,
+        "dd": 0.02,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=nginx",
+        "column": "Mem limit MB",
+        "kind": "average",
+        "nr": 67.108864,
+        "dd": 67.108864,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=nginx",
+        "column": "Mem request MB",
+        "kind": "average",
+        "nr": 33.554432,
+        "dd": 33.554432,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per kube_container_name"
+    ],
+    "detail": "24 series: 24 match",
+    "nrql": "SELECT latest(cpuLimitCores) AS 'CPU limit', latest(cpuRequestedCores) AS 'CPU request', latest(memoryLimitBytes) / 1e6 AS 'Mem limit MB', latest(memoryRequestedBytes) / 1e6 AS 'Mem request MB' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName",
+    "nrqlRun": "SELECT latest(cpuLimitCores) AS 'c0', latest(cpuRequestedCores) AS 'c1', latest(memoryLimitBytes) / 1e6 AS 'c2', latest(memoryRequestedBytes) / 1e6 AS 'c3' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName LIMIT MAX SINCE 1797419400000 UNTIL 1797420300000",
+    "ddQuery": "avg:kubernetes.cpu.limits{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}; avg:kubernetes.cpu.requests{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}; avg:kubernetes.memory.limits{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}; avg:kubernetes.memory.requests{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Containers / Containers",
+    "name": "Ready ratio by container",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "kube_container_name=app",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=burner",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=client",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=crasher",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 0.1016949152542373,
+        "dd": 0.1,
+        "diff": -0.016666666666666677,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=holder",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_container_name=nginx",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per kube_container_name"
+    ],
+    "detail": "6 series: 6 match",
+    "nrql": "SELECT average(isReady) AS 'Ready' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName",
+    "nrqlRun": "SELECT average(isReady) AS 'c0' FROM K8sContainerSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET containerName LIMIT MAX SINCE 1797419400000 UNTIL 1797420300000",
+    "ddQuery": "avg:kubernetes_state.container.ready{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}"
+  }
+]

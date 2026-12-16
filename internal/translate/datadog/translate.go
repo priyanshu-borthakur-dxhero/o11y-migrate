@@ -59,6 +59,10 @@ type signal struct {
 	index   string
 
 	conv func(float64) float64 // NR threshold -> Datadog threshold
+	// unitScale is Datadog value / New Relic value when the attribute is in another
+	// unit (cpuUsedCores in cores, container.cpu.usage in nanocores: 1e9); 0 or 1
+	// when the values are in the same unit. It is carried to Result.ValueScale.
+	unitScale float64
 	// check validates the NR operator/value for signals with restricted
 	// semantics (heartbeat). nil means anything goes.
 	check func(cmp string, v float64) error
@@ -440,6 +444,9 @@ func (b *builder) applyStatic(sig *signal, crit, warn *model.Threshold, w window
 	m := &b.res.Monitor
 	m.Type = sig.monType
 	cv := sig.convert(crit.Value)
+	if sig.unitScale > 0 && sig.unitScale != 1 {
+		b.res.ValueScale = sig.unitScale
+	}
 	m.Query = fmt.Sprintf("%s %s %s", sig.lhs(w), cmp, fmtNum(cv))
 	m.Options.Thresholds.Critical = fptr(cv)
 	if sig.heartbeat && !m.Options.NotifyNoData {

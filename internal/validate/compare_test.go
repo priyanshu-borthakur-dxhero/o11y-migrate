@@ -742,3 +742,25 @@ func TestMultiMetricWidgetCompares(t *testing.T) {
 		t.Errorf("formula = %v", f)
 	}
 }
+
+// A group whose absolute difference is a tiny share of the widget's largest value
+// is a match even when it is far apart in relative terms (an idle container
+// next to a busy one); alone, or above the share, it keeps its verdict.
+func TestNegligibleDifference(t *testing.T) {
+	f := func(v float64) *float64 { return &v }
+	s := SeriesResult{NR: f(2.2e-6), DD: f(1.5e-6), DiffUnit: "rel", Verdict: VerdictDifferent}
+	if !negligible(s, 0.25, 6) {
+		t.Error("idle container next to 0.25 cores should be negligible")
+	}
+	if negligible(s, 0.25, 1) {
+		t.Error("a single group has no scale to compare with")
+	}
+	big := SeriesResult{NR: f(0.10), DD: f(0.13), DiffUnit: "rel", Verdict: VerdictDifferent}
+	if negligible(big, 0.25, 6) {
+		t.Error("0.03 of 0.25 is visible on the chart")
+	}
+	pts := SeriesResult{NR: f(1), DD: f(3), DiffUnit: "points", Verdict: VerdictDifferent}
+	if negligible(pts, 1000, 6) {
+		t.Error("percentage points are judged on their own")
+	}
+}

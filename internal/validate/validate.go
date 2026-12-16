@@ -239,6 +239,11 @@ func (r *runner) alert(ctx context.Context, a tdd.Result) Item {
 	var ddv *float64
 	if len(pts) > 0 {
 		v := foldPoints(pts, a.NRQL)
+		if a.ValueScale > 0 && a.ValueScale != 1 {
+			// The query is in Datadog's unit (nanocores, a 0-1 fraction); New Relic's
+			// number is in its own (cores, percent).
+			v /= a.ValueScale
+		}
 		switch kind {
 		case kindCount:
 			v = sum(pts)

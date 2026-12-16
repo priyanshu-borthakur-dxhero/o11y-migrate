@@ -121,6 +121,21 @@ func (b *builder) metricTag(ev *mapping.Event, name string) (string, error) {
 
 // whereTerms converts a WHERE expression into metric tag filters. errFlag is
 // set when the condition contains "error IS true" (the errors metric).
+// scopeTerms is the full scope of a query: the event's own scope_tags (e.g.
+// K8sContainerSample is pod containers only: pod_name:*) and then the WHERE terms.
+func (b *builder) scopeTerms(e nrql.Expr, ev *mapping.Event) ([]scopeTerm, bool, error) {
+	terms, errFlag, err := b.whereTerms(e, ev)
+	if err != nil || len(ev.ScopeTags) == 0 {
+		return terms, errFlag, err
+	}
+	fixed := make([]scopeTerm, 0, len(ev.ScopeTags)+len(terms))
+	for _, st := range ev.ScopeTags {
+		tag, val, _ := strings.Cut(st, ":")
+		fixed = append(fixed, scopeTerm{tag: tag, vals: []string{val}})
+	}
+	return append(fixed, terms...), errFlag, nil
+}
+
 func (b *builder) whereTerms(e nrql.Expr, ev *mapping.Event) (terms []scopeTerm, errFlag bool, err error) {
 	if e == nil {
 		return nil, false, nil
@@ -296,7 +311,7 @@ func groupSuffix(g []string) string {
 }
 
 func (b *builder) metricSignal(q *nrql.Query, ev *mapping.Event) (*signal, error) {
-	terms, errFlag, err := b.whereTerms(q.Where, ev)
+	terms, errFlag, err := b.scopeTerms(q.Where, ev)
 	if err != nil {
 		return nil, err
 	}
@@ -630,7 +645,17 @@ func (b *builder) infraAgg(call *nrql.Call, agg *mapping.Aggregation, ev *mappin
 		monType: "query alert", timeAgg: agg.Time, body: body, anomalyBody: anomaly,
 		conv: attr.ToDD, desc: fmt.Sprintf("%s of %s", call.Name, id.Name),
 		operands: []operand{{name: "m", query: m}}, exprTmpl: attr.Expr, decreasing: decreasing,
+		unitScale: unitScale(attr),
 	}, nil
+}
+
+// unitScale is the factor from a New Relic value to the Datadog value of an
+// attribute (0 when they share a unit).
+func unitScale(a *mapping.Attribute) float64 {
+	if !a.Scaled() {
+		return 0
+	}
+	return a.ToDD(1)
 }
 
 // multiMetricAgg builds the signal of an attribute that is an arithmetic of

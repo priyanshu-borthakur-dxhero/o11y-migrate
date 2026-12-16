@@ -1,0 +1,262 @@
+{
+  "_status": "manual",
+  "pages": [
+    {
+      "_status": "manual",
+      "title": "Golden containers",
+      "layout_type": "ordered",
+      "widgets": [
+        {
+          "_status": "auto_warn",
+          "definition": {
+            "type": "query_value",
+            "title": "Pods",
+            "requests": [
+              {
+                "response_format": "scalar",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "avg:container.cpu.usage{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {pod_name}",
+                    "aggregator": "avg"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "count_not_null(query1)"
+                  }
+                ]
+              }
+            ]
+          },
+          "_reasons_contain": [
+            "number of pod_name groups reporting container.cpu.usage (count_not_null)"
+          ]
+        },
+        {
+          "_status": "auto",
+          "definition": {
+            "type": "query_value",
+            "title": "CPU cores",
+            "requests": [
+              {
+                "response_format": "scalar",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "avg:container.cpu.usage{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load}",
+                    "aggregator": "avg"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "(query1 / 1000000000)"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "_status": "auto",
+          "definition": {
+            "type": "toplist",
+            "title": "CPU by container",
+            "requests": [
+              {
+                "response_format": "scalar",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "avg:container.cpu.usage{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}",
+                    "aggregator": "avg"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "(query1 / 1000000000)"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "_status": "auto",
+          "definition": {
+            "type": "timeseries",
+            "title": "CPU % of limit",
+            "requests": [
+              {
+                "response_format": "timeseries",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "avg:container.cpu.usage{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}"
+                  },
+                  {
+                    "data_source": "metrics",
+                    "name": "query2",
+                    "query": "avg:container.cpu.limit{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "(query1 / query2 * 100)"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "_status": "auto",
+          "definition": {
+            "type": "timeseries",
+            "title": "Working set MB",
+            "requests": [
+              {
+                "response_format": "timeseries",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "avg:container.memory.working_set{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "(query1 / 1000000)",
+                    "alias": "MB"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "_status": "auto_warn",
+          "definition": {
+            "type": "toplist",
+            "title": "Restarts by pod",
+            "requests": [
+              {
+                "response_format": "scalar",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "max:kubernetes_state.container.restarts{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {pod_name}",
+                    "aggregator": "max"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "query1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "_status": "auto",
+          "definition": {
+            "type": "query_table",
+            "title": "Limits and requests",
+            "requests": [
+              {
+                "response_format": "scalar",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "avg:kubernetes.cpu.limits{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}",
+                    "aggregator": "last"
+                  },
+                  {
+                    "data_source": "metrics",
+                    "name": "query2",
+                    "query": "avg:kubernetes.cpu.requests{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}",
+                    "aggregator": "last"
+                  },
+                  {
+                    "data_source": "metrics",
+                    "name": "query3",
+                    "query": "avg:kubernetes.memory.limits{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}",
+                    "aggregator": "last"
+                  },
+                  {
+                    "data_source": "metrics",
+                    "name": "query4",
+                    "query": "avg:kubernetes.memory.requests{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_container_name}",
+                    "aggregator": "last"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "query1",
+                    "alias": "CPU limit"
+                  },
+                  {
+                    "formula": "query2",
+                    "alias": "CPU request"
+                  },
+                  {
+                    "formula": "(query3 / 1000000)",
+                    "alias": "Mem limit MB"
+                  },
+                  {
+                    "formula": "(query4 / 1000000)",
+                    "alias": "Mem request MB"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "_status": "auto_warn",
+          "definition": {
+            "type": "toplist",
+            "title": "Image",
+            "requests": [
+              {
+                "response_format": "scalar",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "avg:container.cpu.usage{pod_name:*,kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {image_name}",
+                    "aggregator": "avg"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "(query1 / 1000000000)"
+                  }
+                ]
+              }
+            ]
+          },
+          "_reasons_contain": [
+            "containerImage maps to Datadog's image_name tag"
+          ]
+        },
+        {
+          "_status": "manual",
+          "definition": {
+            "type": "note"
+          },
+          "_reasons_contain": [
+            "attribute \"status\" of K8sContainerSample is not in the mapping catalog"
+          ]
+        }
+      ]
+    }
+  ]
+}

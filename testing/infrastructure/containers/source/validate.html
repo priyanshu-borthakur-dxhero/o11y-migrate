@@ -1,0 +1,126 @@
+<!doctype html><html><head><meta charset="utf-8"><title>o11y-migrate parity report</title>
+<style>body{font:14px system-ui,sans-serif;margin:24px;color:#222}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f4f4f4}.match{background:#e6f4ea}.close{background:#fff8e1}.explained{background:#eef6e0}.different,.error,.no_data{background:#fde7e9}.valid{background:#e8f0fe}.skipped{color:#777}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;margin-right:6px;border:1px solid #ccc}small{color:#666}
+table.s{margin:6px 0 2px;font-size:13px}table.s td,table.s th{padding:3px 6px}td.n{text-align:right;font-variant-numeric:tabular-nums}</style></head><body>
+<h1>Parity report</h1><p>Generated 2026-12-16T11:35:29Z. Both platforms were asked over 2026-12-16T11:10:00Z to 2026-12-16T11:25:00Z UTC (15m0s). Numbers come from two separate app copies, so a tolerance applies.</p>
+<p><span class="pill match">match: 11</span><span class="pill close">close: 1</span></p>
+<table><tr><th>Kind</th><th>Where</th><th>Item</th><th>Status</th><th>Verdict</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Detail</th></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Containers / Containers</td><td>Pods in o11y-load</td><td>auto_warn</td><td><b>match</b></td><td>10</td><td>10</td><td>0%</td><td>1 series: 1 match<br><small>compared as the number of pod_name series with a value (count_not_null)</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td></td><td>uniquecount(podName)</td><td>count</td><td class="n">10</td><td class="n">10</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Containers / Containers</td><td>Average CPU cores per container</td><td>auto</td><td><b>match</b></td><td>0.063532</td><td>0.059465</td><td>6%</td><td>1 series: 1 match
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td></td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.063532</td><td class="n">0.059465</td><td class="n">-6.4%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Containers / Containers</td><td>Crashloop restarts</td><td>auto</td><td><b>match</b></td><td>22</td><td>22</td><td>0%</td><td>1 series: 1 match
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td></td><td>latest(restartCount)</td><td>average</td><td class="n">22</td><td class="n">22</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Containers / Containers</td><td>CPU cores by container</td><td>auto</td><td><b>match</b></td><td></td><td></td><td></td><td>6 series: 6 match<br><small>compared per kube_container_name</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td>kube_container_name=app</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.0020984</td><td class="n">0.0019255</td><td class="n">-8.2%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=burner</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.24997</td><td class="n">0.25</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=client</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.064461</td><td class="n">0.064058</td><td class="n">-0.6%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=crasher</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=holder</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">2.2469e-06</td><td class="n">1.4898e-06</td><td class="n">-33.7%</td><td>match</td><td>negligible: the difference is 0.0003% of the widget&#39;s largest value</td></tr>
+<tr class="match"><td>kube_container_name=nginx</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.0024964</td><td class="n">0.0024878</td><td class="n">-0.3%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Containers / Containers</td><td>CPU cores by pod</td><td>auto</td><td><b>match</b></td><td></td><td></td><td></td><td>10 series: 10 match<br><small>compared per pod_name</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td>pod_name=cpu-burner-6d6ddb86d7-ngjhh</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.24998</td><td class="n">0.25001</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=cpu-burner-6d6ddb86d7-phg4m</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.24997</td><td class="n">0.24999</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=crashloop-54445f5d87-8b9pm</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=loadgen-74d8669bb7-7qfhq</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.064461</td><td class="n">0.064058</td><td class="n">-0.6%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=mem-holder-79575984f-9d9vt</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">2.2469e-06</td><td class="n">1.4898e-06</td><td class="n">-33.7%</td><td>match</td><td>negligible: the difference is 0.0003% of the widget&#39;s largest value</td></tr>
+<tr class="match"><td>pod_name=unready-76477d594-8xm4d</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.0021723</td><td class="n">0.001952</td><td class="n">-10.1%</td><td>match</td><td>negligible: the difference is 0.088% of the widget&#39;s largest value</td></tr>
+<tr class="match"><td>pod_name=unready-76477d594-rsxmp</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.0020244</td><td class="n">0.001899</td><td class="n">-6.2%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=web-696d97478d-sqcdb</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.0023905</td><td class="n">0.0024484</td><td class="n">&#43;2.4%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=web-696d97478d-x47cd</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.0024981</td><td class="n">0.002459</td><td class="n">-1.6%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=web-696d97478d-z75d8</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.0026005</td><td class="n">0.0025559</td><td class="n">-1.7%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Containers / Containers</td><td>CPU % of limit by container</td><td>auto</td><td><b>match</b></td><td></td><td></td><td></td><td>6 series: 6 match<br><small>compared per kube_container_name</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td>kube_container_name=app</td><td>average(cpuCoresUtilization)</td><td>average</td><td class="n">4.1967</td><td class="n">3.8511</td><td class="n">-8.2%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=burner</td><td>average(cpuCoresUtilization)</td><td>average</td><td class="n">99.99</td><td class="n">100</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=client</td><td>average(cpuCoresUtilization)</td><td>average</td><td class="n">64.461</td><td class="n">64.058</td><td class="n">-0.6%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=crasher</td><td>average(cpuCoresUtilization)</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=holder</td><td>average(cpuCoresUtilization)</td><td>average</td><td class="n">0.0011235</td><td class="n">0.00074488</td><td class="n">-33.7%</td><td>match</td><td>negligible: the difference is 0.00038% of the widget&#39;s largest value</td></tr>
+<tr class="match"><td>kube_container_name=nginx</td><td>average(cpuCoresUtilization)</td><td>average</td><td class="n">1.2482</td><td class="n">1.2439</td><td class="n">-0.3%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Containers / Containers</td><td>CPU cores by namespace</td><td>auto</td><td><b>match</b></td><td></td><td></td><td></td><td>4 series: 4 match<br><small>compared per kube_namespace</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td>kube_namespace=datadog</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.036224</td><td class="n">0.040051</td><td class="n">&#43;9.6%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_namespace=kube-system</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.028177</td><td class="n">0.027809</td><td class="n">-1.3%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_namespace=newrelic</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.0085008</td><td class="n">0.0079335</td><td class="n">-6.7%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_namespace=o11y-load</td><td>average(cpuUsedCores)</td><td>average</td><td class="n">0.063532</td><td class="n">0.059465</td><td class="n">-6.4%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Containers / Containers</td><td>Memory working set MB by container</td><td>auto</td><td><b>match</b></td><td></td><td></td><td></td><td>6 series: 6 match<br><small>compared per kube_container_name</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td>kube_container_name=app</td><td>MB</td><td>average</td><td class="n">0.38603</td><td class="n">0.38475</td><td class="n">-0.3%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=burner</td><td>MB</td><td>average</td><td class="n">0.37478</td><td class="n">0.37478</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=client</td><td>MB</td><td>average</td><td class="n">0.82871</td><td class="n">0.94966</td><td class="n">&#43;12.7%</td><td>match</td><td>negligible: the difference is 0.077% of the widget&#39;s largest value</td></tr>
+<tr class="match"><td>kube_container_name=crasher</td><td>MB</td><td>average</td><td class="n">0.3741</td><td class="n">0.37372</td><td class="n">-0.1%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=holder</td><td>MB</td><td>average</td><td class="n">157.88</td><td class="n">157.88</td><td class="n">-0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=nginx</td><td>MB</td><td>average</td><td class="n">12.565</td><td class="n">11.867</td><td class="n">-5.6%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="close"><td>widget</td><td>[migrate-test] Infra - Containers / Containers</td><td>Memory % of limit by container</td><td>auto</td><td><b>close</b></td><td></td><td></td><td></td><td>6 series: 5 match, 1 close<br><small>compared per kube_container_name</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td>kube_container_name=app</td><td>average(memoryWorkingSetUtilization)</td><td>average</td><td class="n">2.3009</td><td class="n">2.2933</td><td class="n">-0.3%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=burner</td><td>average(memoryWorkingSetUtilization)</td><td>average</td><td class="n">1.1169</td><td class="n">1.1169</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="close"><td>kube_container_name=client</td><td>average(memoryWorkingSetUtilization)</td><td>average</td><td class="n">2.4698</td><td class="n">2.8302</td><td class="n">&#43;12.7%</td><td>close</td><td></td></tr>
+<tr class="match"><td>kube_container_name=crasher</td><td>average(memoryWorkingSetUtilization)</td><td>average</td><td class="n">2.2298</td><td class="n">2.2276</td><td class="n">-0.1%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=holder</td><td>average(memoryWorkingSetUtilization)</td><td>average</td><td class="n">58.813</td><td class="n">58.813</td><td class="n">-0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=nginx</td><td>average(memoryWorkingSetUtilization)</td><td>average</td><td class="n">18.724</td><td class="n">17.682</td><td class="n">-5.6%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Containers / Containers</td><td>Restarts by pod</td><td>auto_warn</td><td><b>match</b></td><td></td><td></td><td></td><td>10 series: 10 match<br><small>compared per pod_name</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td>pod_name=cpu-burner-6d6ddb86d7-ngjhh</td><td>max(restartCount)</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=cpu-burner-6d6ddb86d7-phg4m</td><td>max(restartCount)</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=crashloop-54445f5d87-8b9pm</td><td>max(restartCount)</td><td>average</td><td class="n">22</td><td class="n">22</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=loadgen-74d8669bb7-7qfhq</td><td>max(restartCount)</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=mem-holder-79575984f-9d9vt</td><td>max(restartCount)</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=unready-76477d594-8xm4d</td><td>max(restartCount)</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=unready-76477d594-rsxmp</td><td>max(restartCount)</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=web-696d97478d-sqcdb</td><td>max(restartCount)</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=web-696d97478d-x47cd</td><td>max(restartCount)</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>pod_name=web-696d97478d-z75d8</td><td>max(restartCount)</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Containers / Containers</td><td>Limits and requests by container</td><td>auto</td><td><b>match</b></td><td></td><td></td><td></td><td>24 series: 24 match<br><small>compared per kube_container_name</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td>kube_container_name=app</td><td>CPU limit</td><td>average</td><td class="n">0.05</td><td class="n">0.05</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=app</td><td>CPU request</td><td>average</td><td class="n">0.01</td><td class="n">0.01</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=app</td><td>Mem limit MB</td><td>average</td><td class="n">16.777</td><td class="n">16.777</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=app</td><td>Mem request MB</td><td>average</td><td class="n">8.3886</td><td class="n">8.3886</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=burner</td><td>CPU limit</td><td>average</td><td class="n">0.25</td><td class="n">0.25</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=burner</td><td>CPU request</td><td>average</td><td class="n">0.25</td><td class="n">0.25</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=burner</td><td>Mem limit MB</td><td>average</td><td class="n">33.554</td><td class="n">33.554</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=burner</td><td>Mem request MB</td><td>average</td><td class="n">16.777</td><td class="n">16.777</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=client</td><td>CPU limit</td><td>average</td><td class="n">0.1</td><td class="n">0.1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=client</td><td>CPU request</td><td>average</td><td class="n">0.02</td><td class="n">0.02</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=client</td><td>Mem limit MB</td><td>average</td><td class="n">33.554</td><td class="n">33.554</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=client</td><td>Mem request MB</td><td>average</td><td class="n">16.777</td><td class="n">16.777</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=crasher</td><td>CPU limit</td><td>average</td><td class="n">0.05</td><td class="n">0.05</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=crasher</td><td>CPU request</td><td>average</td><td class="n">0.01</td><td class="n">0.01</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=crasher</td><td>Mem limit MB</td><td>average</td><td class="n">16.777</td><td class="n">16.777</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=crasher</td><td>Mem request MB</td><td>average</td><td class="n">8.3886</td><td class="n">8.3886</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=holder</td><td>CPU limit</td><td>average</td><td class="n">0.2</td><td class="n">0.2</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=holder</td><td>CPU request</td><td>average</td><td class="n">0.05</td><td class="n">0.05</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=holder</td><td>Mem limit MB</td><td>average</td><td class="n">268.44</td><td class="n">268.44</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=holder</td><td>Mem request MB</td><td>average</td><td class="n">209.72</td><td class="n">209.72</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=nginx</td><td>CPU limit</td><td>average</td><td class="n">0.2</td><td class="n">0.2</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=nginx</td><td>CPU request</td><td>average</td><td class="n">0.02</td><td class="n">0.02</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=nginx</td><td>Mem limit MB</td><td>average</td><td class="n">67.109</td><td class="n">67.109</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=nginx</td><td>Mem request MB</td><td>average</td><td class="n">33.554</td><td class="n">33.554</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Containers / Containers</td><td>Ready ratio by container</td><td>auto</td><td><b>match</b></td><td></td><td></td><td></td><td>6 series: 6 match<br><small>compared per kube_container_name</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td>kube_container_name=app</td><td>Ready</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=burner</td><td>Ready</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=client</td><td>Ready</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=crasher</td><td>Ready</td><td>average</td><td class="n">0.10169</td><td class="n">0.1</td><td class="n">-1.7%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=holder</td><td>Ready</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_container_name=nginx</td><td>Ready</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+</table></td></tr>
+</table></body></html>

@@ -24,6 +24,19 @@
 #     100 - system.cpu.idle; NR diskUsedPercent (0-100) is system.disk.in_use
 #     (a 0-1 fraction); NR hostname is the host tag; NR mountPoint is the device
 #     tag (on Windows that is "C:" style, on Linux the mount device).
+#   * Container metrics (K8sContainerSample) come from the Datadog Agent container
+#     and kubelet checks. container.cpu.usage and container.cpu.limit are in
+#     NANOCORES, New Relic's cpuUsedCores is in cores: multiply: 1000000000 (the
+#     same NR value * Multiply = Datadog value convention as the RUM durations), so a
+#     dashboard divides the query by 1e9 and a monitor threshold is scaled up.
+#     kubernetes.cpu.limits/requests are in CORES (no scaling), kubernetes.memory.*
+#     and container.memory.* in bytes. The percent-of-limit attributes
+#     (cpuCoresUtilization, memoryWorkingSetUtilization) are a multi-metric ratio
+#     "{usage} / {limit} * 100" (an expr may hold constants). uniqueCount(podName)
+#     has no Datadog function: event.unique_metric names a metric every container
+#     reports (container.cpu.usage) and the dashboard counts the pod_name series of
+#     it with count_not_null (event.heartbeat_metric does the same for hosts, with
+#     the Agent heartbeat; unique_metric wins when both are set).
 #   * Attribute flags: "decreasing: true" marks an expr that falls as {m} rises
 #     (cpuPercent = 100 - idle). A decreasing attribute swaps max and min on the
 #     metric (NR max(cpuPercent) = 100 - min:system.cpu.idle): the space
@@ -207,6 +220,57 @@ events:
       diskTotalBytes: {metric: system.disk.total, unit: bytes}
       diskUsedBytes: {metric: system.disk.used, unit: bytes}
       diskFreePercent: {metric: system.disk.free, unsupported: "no percent-free metric; use 1 - system.disk.in_use"}
+
+  K8sContainerSample:
+    kind: infra
+    description: NR Kubernetes container sample -> container.* and kubernetes.* metrics from the Datadog Agent
+    # No heartbeat_metric: count(*) of containers has no faithful metric form.
+    unique_metric: container.cpu.usage
+    # The Agent's container check also reports containers outside Kubernetes
+    # (plain docker run containers on the node, kube_namespace N/A); New Relic's
+    # K8sContainerSample has pod containers only.
+    scope_tags: ["pod_name:*"]
+    attributes:
+      containerName: {tag: kube_container_name}
+      podName: {tag: pod_name}
+      namespaceName: {tag: kube_namespace}
+      namespace: {tag: kube_namespace}
+      deploymentName: {tag: kube_deployment}
+      clusterName: {tag: kube_cluster_name}
+      nodeName: {tag: kube_node}
+      hostname: {tag: host}
+      fullHostname: {tag: host}
+      replicasetName: {tag: kube_replica_set}
+      daemonsetName: {tag: kube_daemon_set}
+      # New Relic's containerImage includes the tag ("nginx:1.27-alpine"); Datadog
+      # splits it into image_name ("nginx") and image_tag ("1.27-alpine").
+      containerImage:
+        tag: image_name
+        warn: "containerImage maps to Datadog's image_name tag, which has no tag part: New Relic's containerImage includes it (nginx:1.27-alpine) while Datadog keeps it in image_tag (image_name:nginx, image_tag:1.27-alpine), so filters and groups on containerImage differ"
+      # CPU: container.cpu.usage is nanocores (a container at its 250m limit = 2.5e8),
+      # New Relic's cpuUsedCores is cores. cpuCoresUtilization is the percent of the
+      # CPU limit (0-100); both operands are nanocores.
+      cpuUsedCores: {metric: container.cpu.usage, multiply: 1000000000, unit: cores}
+      cpuCoresUtilization:
+        metrics: {usage: container.cpu.usage, limit: container.cpu.limit}
+        expr: "{usage} / {limit} * 100"
+      # Memory in bytes on both sides (checked live: working set 157.9 MB in both).
+      memoryWorkingSetBytes: {metric: container.memory.working_set, unit: bytes}
+      memoryWorkingSetUtilization:
+        metrics: {ws: container.memory.working_set, limit: container.memory.limit}
+        expr: "{ws} / {limit} * 100"
+      # Requests and limits come from the pod spec (kubelet check): CPU in cores
+      # (0.25), memory in bytes.
+      cpuLimitCores: {metric: kubernetes.cpu.limits, unit: cores}
+      cpuRequestedCores: {metric: kubernetes.cpu.requests, unit: cores}
+      memoryLimitBytes: {metric: kubernetes.memory.limits, unit: bytes}
+      memoryRequestedBytes: {metric: kubernetes.memory.requests, unit: bytes}
+      # kube-state-metrics gauges: the cumulative restart count and 0/1 readiness.
+      restartCount: {metric: kubernetes_state.container.restarts}
+      isReady: {metric: kubernetes_state.container.ready}
+      # Left unmapped on purpose, so a query on them is reported manual: status and
+      # reason (strings), restartCountDelta, fs* (no per-container filesystem
+      # metrics in the container check) and lastTerminated*.
 
   Log:
     kind: logs
