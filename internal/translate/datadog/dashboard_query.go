@@ -408,7 +408,9 @@ func (c *wctx) single(q *nrql.Query, call *nrql.Call) ([]series, error) {
 // groups of the tag that report a metric every entity of the table has. The
 // metric is the event's unique_metric (container.cpu.usage), else its
 // heartbeat_metric (the Agent heartbeat). The query is grouped by the tag and
-// count_not_null counts its series.
+// count_not_null counts its series. An event with entity_attribute /
+// entity_count_metric counts that attribute with entityCount instead (exact, and
+// it works with a FACET).
 func (c *wctx) infraUnique(q *nrql.Query, call *nrql.Call) (string, bool, error) {
 	if !strings.EqualFold(call.Name, "uniqueCount") && !strings.EqualFold(call.Name, "uniques") {
 		return "", false, nil
@@ -420,15 +422,18 @@ func (c *wctx) infraUnique(q *nrql.Query, call *nrql.Call) (string, bool, error)
 	if !ok || ev.Kind != mapping.KindInfra {
 		return "", false, nil
 	}
+	id, ok := call.Args[0].(*nrql.Ident)
+	if !ok {
+		return "", false, nil
+	}
+	if ev.EntityCountMetric != "" && strings.EqualFold(id.Name, ev.EntityAttribute) {
+		return c.entityCount(q, call, ev)
+	}
 	presence, what, seen := ev.UniqueMetric, "", ""
 	if presence == "" {
 		presence, what, seen = ev.HeartbeatMetric, "the Agent heartbeat ", "hosts"
 	}
 	if presence == "" {
-		return "", false, nil
-	}
-	id, ok := call.Args[0].(*nrql.Ident)
-	if !ok {
 		return "", false, nil
 	}
 	tag, err := c.b.metricTag(ev, id.Name)
@@ -455,6 +460,34 @@ func (c *wctx) infraUnique(q *nrql.Query, call *nrql.Call) (string, bool, error)
 	}
 	c.b.warn("%s(%s) of %s is computed as the number of %s groups reporting %s%s (count_not_null); it counts %s seen, not distinct values of a New Relic attribute", call.Name, id.Name, ev.Name, tag, what, presence, seen)
 	return "count_not_null(" + name + ")", true, nil
+}
+
+// entityCount handles uniqueCount(<entity_attribute>) of an event whose
+// entity_count_metric reports 1 per entity (kubernetes_state.pod.status_phase: 1
+// per pod): sum:<metric>{scope} by {FACET tags} is the number of entities per
+// facet value, so unlike the count_not_null form it works with a FACET. Several
+// samples of one entity in the window count once because the sum is taken across
+// series at each point and the window keeps the maximum.
+func (c *wctx) entityCount(q *nrql.Query, call *nrql.Call, ev *mapping.Event) (string, bool, error) {
+	terms, errFlag, err := c.b.scopeTerms(q.Where, ev)
+	if err != nil {
+		return "", true, err
+	}
+	if errFlag {
+		return "", true, cannot("error IS true on %s data", ev.Kind)
+	}
+	group, err := c.b.facetTags(q, ev)
+	if err != nil {
+		return "", true, err
+	}
+	name := c.nextQueryName()
+	c.queries = append(c.queries, wquery{
+		Name:       name,
+		Metric:     fmt.Sprintf("sum:%s%s%s", ev.EntityCountMetric, renderScope(terms), groupSuffix(group)),
+		Aggregator: "max", RollupMethod: "max",
+	})
+	c.b.note("%s(%s) of %s is the sum of %s, which reports 1 per entity, read with the maximum over the window; an entity that came and went inside the window is not counted separately", call.Name, ev.EntityAttribute, ev.Name, ev.EntityCountMetric)
+	return name, true, nil
 }
 
 var scaleNoteRe = regexp.MustCompile(`thresholds are divided by (\S+)`)

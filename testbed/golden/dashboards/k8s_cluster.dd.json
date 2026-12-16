@@ -1,0 +1,282 @@
+{
+  "_status": "manual",
+  "pages": [
+    {
+      "_status": "manual",
+      "title": "Golden cluster",
+      "layout_type": "ordered",
+      "widgets": [
+        {
+          "_status": "auto_warn",
+          "definition": {
+            "type": "query_value",
+            "title": "Nodes",
+            "requests": [
+              {
+                "response_format": "scalar",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "avg:kubernetes_state.node.cpu_allocatable{kube_node:*,kube_cluster_name:o11y-lab} by {kube_node}",
+                    "aggregator": "avg"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "count_not_null(query1)"
+                  }
+                ]
+              }
+            ]
+          },
+          "_reasons_contain": [
+            "number of kube_node groups reporting kubernetes_state.node.cpu_allocatable (count_not_null)"
+          ]
+        },
+        {
+          "_status": "auto",
+          "definition": {
+            "type": "query_value",
+            "title": "Running pods",
+            "requests": [
+              {
+                "response_format": "scalar",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "sum:kubernetes.pods.running{kube_node:*,kube_cluster_name:o11y-lab}",
+                    "aggregator": "avg"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "query1"
+                  }
+                ]
+              }
+            ]
+          },
+          "_reasons_contain": [
+            "aggregates kubernetes.pods.running across series with sum:"
+          ]
+        },
+        {
+          "_status": "auto",
+          "definition": {
+            "type": "query_value",
+            "title": "Node CPU used (cores)",
+            "requests": [
+              {
+                "response_format": "scalar",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "avg:system.cpu.idle{kube_node:*,kube_cluster_name:o11y-lab}",
+                    "aggregator": "avg"
+                  },
+                  {
+                    "data_source": "metrics",
+                    "name": "query2",
+                    "query": "avg:system.cpu.num_cores{kube_node:*,kube_cluster_name:o11y-lab}",
+                    "aggregator": "avg"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "((100 - query1) / 100 * query2)"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "_status": "auto",
+          "definition": {
+            "type": "query_value",
+            "title": "Node CPU % of allocatable",
+            "requests": [
+              {
+                "response_format": "scalar",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "avg:system.cpu.idle{kube_node:*,kube_cluster_name:o11y-lab}",
+                    "aggregator": "avg"
+                  },
+                  {
+                    "data_source": "metrics",
+                    "name": "query2",
+                    "query": "avg:system.cpu.num_cores{kube_node:*,kube_cluster_name:o11y-lab}",
+                    "aggregator": "avg"
+                  },
+                  {
+                    "data_source": "metrics",
+                    "name": "query3",
+                    "query": "avg:kubernetes_state.node.cpu_allocatable{kube_node:*,kube_cluster_name:o11y-lab}",
+                    "aggregator": "avg"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "((100 - query1) * query2 / query3)"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "_status": "auto",
+          "definition": {
+            "type": "query_value",
+            "title": "Namespaces",
+            "requests": [
+              {
+                "response_format": "scalar",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "sum:kubernetes_state.namespace.count{kube_cluster_name:o11y-lab}",
+                    "aggregator": "max"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "query1"
+                  }
+                ]
+              }
+            ]
+          },
+          "_reasons_contain": [
+            "uniqueCount(namespaceName) of K8sNamespaceSample is the sum of kubernetes_state.namespace.count"
+          ]
+        },
+        {
+          "_status": "auto",
+          "definition": {
+            "type": "toplist",
+            "title": "Pods by namespace",
+            "requests": [
+              {
+                "response_format": "scalar",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "sum:kubernetes_state.pod.status_phase{kube_cluster_name:o11y-lab} by {kube_namespace}",
+                    "aggregator": "max"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "query1"
+                  }
+                ]
+              }
+            ]
+          },
+          "_reasons_contain": [
+            "uniqueCount(podName) of K8sPodSample is the sum of kubernetes_state.pod.status_phase"
+          ]
+        },
+        {
+          "_status": "auto",
+          "definition": {
+            "type": "query_table",
+            "title": "Running pods by namespace",
+            "requests": [
+              {
+                "response_format": "scalar",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "sum:kubernetes_state.pod.status_phase{kube_cluster_name:o11y-lab,pod_phase:running} by {kube_namespace}",
+                    "aggregator": "max"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "query1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "_status": "auto",
+          "definition": {
+            "type": "query_table",
+            "title": "Node capacity",
+            "requests": [
+              {
+                "response_format": "scalar",
+                "queries": [
+                  {
+                    "data_source": "metrics",
+                    "name": "query1",
+                    "query": "avg:kubernetes_state.node.cpu_allocatable{kube_node:*,kube_cluster_name:o11y-lab} by {kube_node}",
+                    "aggregator": "last"
+                  },
+                  {
+                    "data_source": "metrics",
+                    "name": "query2",
+                    "query": "avg:kubernetes_state.node.memory_allocatable{kube_node:*,kube_cluster_name:o11y-lab} by {kube_node}",
+                    "aggregator": "last"
+                  },
+                  {
+                    "data_source": "metrics",
+                    "name": "query3",
+                    "query": "avg:kubernetes_state.node.pods_allocatable{kube_node:*,kube_cluster_name:o11y-lab} by {kube_node}",
+                    "aggregator": "last"
+                  },
+                  {
+                    "data_source": "metrics",
+                    "name": "query4",
+                    "query": "avg:kubernetes.node.filesystem.usage_pct{kube_node:*,kube_cluster_name:o11y-lab} by {kube_node}",
+                    "aggregator": "avg"
+                  }
+                ],
+                "formulas": [
+                  {
+                    "formula": "query1",
+                    "alias": "CPU cores"
+                  },
+                  {
+                    "formula": "(query2 / 1000000000)",
+                    "alias": "Memory GB"
+                  },
+                  {
+                    "formula": "query3",
+                    "alias": "Pods"
+                  },
+                  {
+                    "formula": "(query4 * 100)",
+                    "alias": "Disk used %"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "_status": "manual",
+          "definition": {
+            "type": "note"
+          },
+          "_reasons_contain": [
+            "attribute \"memoryWorkingSetBytes\" of K8sNodeSample is not in the mapping catalog"
+          ]
+        }
+      ]
+    }
+  ]
+}

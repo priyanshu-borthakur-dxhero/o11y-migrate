@@ -13,7 +13,7 @@ APM apps referenced in NRQL: `api-gateway`, `order-service`, `inventory-service`
 | Kind | Count | Notes |
 |---|---|---|
 | Dashboards | 5 | Java APM, Infrastructure, Browser, Logs, `edge-cases` (3 pages) |
-| Test dashboards | per step | RED step 1, percentiles step 2, inferred services step 3, `Infra - Hosts` and `Infra - Containers` (`dashboard_infra_hosts.tf`, `dashboard_infra_containers.tf`: the `testbed/k8s` lab; apply each with `-target=newrelic_one_dashboard.<name>`) |
+| Test dashboards | per step | RED step 1, percentiles step 2, inferred services step 3, `Infra - Hosts`, `Infra - Containers` and `Infra - Kubernetes` (`dashboard_infra_hosts.tf`, `dashboard_infra_containers.tf`, `dashboard_infra_kubernetes.tf`: the `testbed/k8s` lab; apply each with `-target=newrelic_one_dashboard.<name>`) |
 | Alert policies | 4 | APM Performance, APM Errors and Availability, Infrastructure, Logs and Browser |
 | NRQL conditions | 12 | static, baseline, loss of signal, error rate x3, p95, Apdex, CPU, disk, log errors |
 | Destinations / channels | 2 / 2 | EMAIL to `alert_email`, WEBHOOK to `https://example.com/hook` |

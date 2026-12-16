@@ -1,0 +1,184 @@
+{
+  "guid": "GOLDEN-K8S-2",
+  "name": "Golden cluster",
+  "description": "K8sNodeSample / K8sPodSample / K8sNamespaceSample: space-summed pods, parenthesised multi-metric CPU, entity counts with FACET, 0-1 fraction",
+  "pages": [
+    {
+      "guid": "GOLDEN-K8S-2-p1",
+      "name": "Cluster",
+      "widgets": [
+        {
+          "id": "gc-1",
+          "title": "Nodes",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 2,
+            "height": 2
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT uniqueCount(nodeName) FROM K8sNodeSample WHERE clusterName = 'o11y-lab'"
+            }
+          ]
+        },
+        {
+          "id": "gc-2",
+          "title": "Running pods",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 3,
+            "row": 1,
+            "width": 2,
+            "height": 2
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(runningPods) FROM K8sNodeSample WHERE clusterName = 'o11y-lab'"
+            }
+          ]
+        },
+        {
+          "id": "gc-3",
+          "title": "Node CPU used (cores)",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 5,
+            "row": 1,
+            "width": 2,
+            "height": 2
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(cpuUsedCores) FROM K8sNodeSample WHERE clusterName = 'o11y-lab'"
+            }
+          ]
+        },
+        {
+          "id": "gc-4",
+          "title": "Node CPU % of allocatable",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 2,
+            "height": 2
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(allocatableCpuCoresUtilization) FROM K8sNodeSample WHERE clusterName = 'o11y-lab'"
+            }
+          ]
+        },
+        {
+          "id": "gc-5",
+          "title": "Namespaces",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 9,
+            "row": 1,
+            "width": 2,
+            "height": 2
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT uniqueCount(namespaceName) FROM K8sNamespaceSample WHERE clusterName = 'o11y-lab'"
+            }
+          ]
+        },
+        {
+          "id": "gc-6",
+          "title": "Pods by namespace",
+          "visualization": "viz.bar",
+          "layout": {
+            "column": 1,
+            "row": 3,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT uniqueCount(podName) FROM K8sPodSample WHERE clusterName = 'o11y-lab' FACET namespaceName"
+            }
+          ]
+        },
+        {
+          "id": "gc-7",
+          "title": "Running pods by namespace",
+          "visualization": "viz.table",
+          "layout": {
+            "column": 5,
+            "row": 3,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT uniqueCount(podName) FROM K8sPodSample WHERE clusterName = 'o11y-lab' AND status = 'Running' FACET namespaceName"
+            }
+          ]
+        },
+        {
+          "id": "gc-8",
+          "title": "Node capacity",
+          "visualization": "viz.table",
+          "layout": {
+            "column": 1,
+            "row": 6,
+            "width": 8,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT latest(allocatableCpuCores) AS 'CPU cores', latest(allocatableMemoryBytes) / 1e9 AS 'Memory GB', latest(allocatablePods) AS 'Pods', average(fsCapacityUtilization) AS 'Disk used %' FROM K8sNodeSample WHERE clusterName = 'o11y-lab' FACET nodeName"
+            }
+          ]
+        },
+        {
+          "id": "gc-9",
+          "title": "Node memory used",
+          "visualization": "viz.billboard",
+          "layout": {
+            "column": 9,
+            "row": 6,
+            "width": 4,
+            "height": 3
+          },
+          "queries": [
+            {
+              "accountIds": [
+                1
+              ],
+              "nrql": "SELECT average(memoryWorkingSetBytes) FROM K8sNodeSample WHERE clusterName = 'o11y-lab'"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

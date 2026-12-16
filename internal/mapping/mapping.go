@@ -106,17 +106,23 @@ type DDSQLSource struct {
 
 // Event maps one NR event type.
 type Event struct {
-	Kind              string                `yaml:"kind"`
-	Description       string                `yaml:"description"`
-	Extends           string                `yaml:"extends"`
-	CountMetric       string                `yaml:"count_metric"`
-	ErrorsMetric      string                `yaml:"errors_metric"`
-	ApdexMetric       string                `yaml:"apdex_metric"`
-	ErrorAttribute    string                `yaml:"error_attribute"`
-	DurationAttribute string                `yaml:"duration_attribute"`
-	ErrorsOnly        bool                  `yaml:"errors_only"`
-	HeartbeatMetric   string                `yaml:"heartbeat_metric"`
-	UniqueMetric      string                `yaml:"unique_metric"`
+	Kind              string `yaml:"kind"`
+	Description       string `yaml:"description"`
+	Extends           string `yaml:"extends"`
+	CountMetric       string `yaml:"count_metric"`
+	ErrorsMetric      string `yaml:"errors_metric"`
+	ApdexMetric       string `yaml:"apdex_metric"`
+	ErrorAttribute    string `yaml:"error_attribute"`
+	DurationAttribute string `yaml:"duration_attribute"`
+	ErrorsOnly        bool   `yaml:"errors_only"`
+	HeartbeatMetric   string `yaml:"heartbeat_metric"`
+	UniqueMetric      string `yaml:"unique_metric"`
+	// EntityAttribute and EntityCountMetric make uniqueCount(<EntityAttribute>) an
+	// exact count: the metric reports 1 per entity, so sum:<metric>{scope} by
+	// {facet tags} is the number of entities and works with a FACET (unique_metric
+	// cannot split per facet). Set both or neither; the count wins over unique_metric.
+	EntityAttribute   string                `yaml:"entity_attribute"`
+	EntityCountMetric string                `yaml:"entity_count_metric"`
 	ScopeTags         []string              `yaml:"scope_tags"` // "tag:value" terms added to every metric scope of the event
 	Operation         string                `yaml:"operation"`  // fixed <op> of the trace metrics (else from the service)
 	Query             string                `yaml:"query"`      // fixed log/RUM search prefix
@@ -144,7 +150,12 @@ type Attribute struct {
 	Decreasing bool `yaml:"decreasing"`
 	// Warn is a reason the translator adds (as a warn:) whenever the attribute
 	// is used to filter, group or aggregate.
-	Warn        string              `yaml:"warn"`
+	Warn string `yaml:"warn"`
+	// Space forces the Datadog space aggregator (avg|sum|min|max) of the attribute's
+	// metric(s) whatever the NRQL function is; the function still drives the time
+	// and scalar aggregation (average(runningPods) over a metric split per series:
+	// space: sum gives sum:<metric> read with an avg time aggregator).
+	Space       string              `yaml:"space"`
 	Multiply    float64             `yaml:"multiply"` // NR value * Multiply = Datadog value
 	Divide      float64             `yaml:"divide"`   // NR value / Divide = Datadog value
 	Unit        string              `yaml:"unit"`
@@ -459,6 +470,12 @@ func inheritEvent(e, p *Event) {
 	if e.UniqueMetric == "" {
 		e.UniqueMetric = p.UniqueMetric
 	}
+	if e.EntityAttribute == "" {
+		e.EntityAttribute = p.EntityAttribute
+	}
+	if e.EntityCountMetric == "" {
+		e.EntityCountMetric = p.EntityCountMetric
+	}
 	if e.Operation == "" {
 		e.Operation = p.Operation
 	}
@@ -494,9 +511,24 @@ func (c *Catalog) validateEvent(e *Event) error {
 	default:
 		return fmt.Errorf("mapping: event %q has unknown kind %q", e.Name, e.Kind)
 	}
+	if (e.EntityAttribute == "") != (e.EntityCountMetric == "") {
+		return fmt.Errorf("mapping: event %q: entity_attribute and entity_count_metric must be set together", e.Name)
+	}
+	if e.EntityAttribute != "" && e.Kind != KindInfra {
+		return fmt.Errorf("mapping: event %q: entity_attribute and entity_count_metric are only for infra events", e.Name)
+	}
 	for an, a := range e.Attributes {
 		if a == nil {
 			return fmt.Errorf("mapping: event %q attribute %q is empty", e.Name, an)
+		}
+		switch a.Space {
+		case "":
+		case "avg", "sum", "min", "max":
+			if !a.IsMeasure() {
+				return fmt.Errorf("mapping: event %q attribute %q: space needs a metric or metrics", e.Name, an)
+			}
+		default:
+			return fmt.Errorf("mapping: event %q attribute %q: space %q is not one of avg, sum, min, max", e.Name, an, a.Space)
 		}
 		if a.Multiply < 0 || a.Divide < 0 {
 			return fmt.Errorf("mapping: event %q attribute %q: multiply/divide must be positive", e.Name, an)
@@ -506,6 +538,9 @@ func (c *Catalog) validateEvent(e *Event) error {
 		}
 		if a.Decreasing && a.Expr == "" {
 			return fmt.Errorf("mapping: event %q attribute %q: decreasing needs an expr", e.Name, an)
+		}
+		if a.Decreasing && a.Space != "" {
+			return fmt.Errorf("mapping: event %q attribute %q: decreasing and space cannot be combined", e.Name, an)
 		}
 		if err := validateExpr(a); err != nil {
 			return fmt.Errorf("mapping: event %q attribute %q: %w", e.Name, an, err)

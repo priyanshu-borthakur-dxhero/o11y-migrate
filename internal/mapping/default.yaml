@@ -57,6 +57,43 @@
 #     to each operand. avg, sum and latest distribute over the arithmetic and are
 #     exact. max/min of it are NOT (the max of a difference is not the difference
 #     of the maxima), so those are refused as manual instead of mistranslated.
+#   * Parentheses are allowed in an expr: "(100 - {idle}) / 100 * {cores}" is
+#     written as is into the dashboard formula and the monitor query (the node CPU
+#     in cores from the system check, K8sNodeSample.cpuUsedCores).
+#   * "space: sum|avg|min|max" on an attribute forces the Datadog SPACE aggregator
+#     of its metric(s) whatever the NRQL function is; the function still drives the
+#     time and scalar aggregation. K8sNodeSample.runningPods is
+#     {metric: kubernetes.pods.running, space: sum}: the metric is split per
+#     namespace/deployment series, so average(runningPods) is
+#     sum:kubernetes.pods.running{..} read with an avg time aggregator, not avg:
+#     (the average of the per-series values). It needs metric or metrics and cannot
+#     be combined with "decreasing".
+#   * "entity_attribute" and "entity_count_metric" (set both) on an event make
+#     uniqueCount(<entity_attribute>) an exact entity count: the metric reports 1
+#     per entity, so sum:<metric>{scope} by {FACET tags} is the number of entities
+#     per facet value and works WITH a FACET (the unique_metric/count_not_null form
+#     above cannot split per facet and stays for events without such a metric). The
+#     count is read with the maximum over the window. When an event has both, the
+#     entity count wins for that attribute; the metric must carry the tags the
+#     event's other attributes map to (K8sPodSample: pod_name, kube_namespace,
+#     pod_phase). Dashboards only: the aggregation catalog does not offer
+#     uniqueCount on infra data to monitors.
+#   * "scope_tags" are "tag:value" terms added to every metric scope of the event
+#     (K8sNodeSample: kube_node:* keeps the host system checks to Kubernetes nodes).
+#   * "values" on a tag attribute maps a New Relic value to the Datadog tag value(s)
+#     in metric filters as well as in log searches: K8sPodSample status "Running" is
+#     the pod_phase "running". Without an entry a metric tag value is just
+#     lowercased (host values keep their case). validate matches facet groups
+#     case-insensitively, so the New Relic group "Running" pairs with "running".
+#   * Kubernetes node, pod, deployment, daemonset and namespace samples map to the
+#     kubernetes_state.* metrics (kube-state-metrics), the kubelet check and the
+#     system check, as verified on the o11y-lab cluster: allocatable CPU, memory
+#     and pods are the kubernetes_state.node.* gauges, node CPU used is
+#     (100 - system.cpu.idle) / 100 * system.cpu.num_cores, filesystem usage is the
+#     0-1 fraction kubernetes.node.filesystem.usage_pct (divide: 100). Node memory
+#     used and working set have no matching Datadog node metric
+#     (system.mem.* is the host's, not the kubelet's working set) and are left
+#     unmapped on purpose, so they report manual.
 #   * Log status values are Datadog's normalized levels. A NR FATAL line is
 #     mapped by Datadog's status remapper to "emergency" ("f*" -> emergency),
 #     but many pipelines map it to "critical", so both are listed.
@@ -271,6 +308,119 @@ events:
       # Left unmapped on purpose, so a query on them is reported manual: status and
       # reason (strings), restartCountDelta, fs* (no per-container filesystem
       # metrics in the container check) and lastTerminated*.
+
+  K8sNodeSample:
+    kind: infra
+    description: NR Kubernetes node sample -> kubernetes_state.node.*, kubelet and system-check metrics
+    # Every node reports its allocatable CPU (kubernetes_state.node.count has no
+    # kube_node tag, so it cannot be counted by node).
+    unique_metric: kubernetes_state.node.cpu_allocatable
+    # The system check also runs on hosts outside Kubernetes; only nodes carry kube_node.
+    scope_tags: ["kube_node:*"]
+    attributes:
+      nodeName: {tag: kube_node}
+      clusterName: {tag: kube_cluster_name}
+      hostname: {tag: host}
+      fullHostname: {tag: host}
+      # kubernetes.pods.running is one series per namespace/deployment (checked live:
+      # average over the series 1.5, sum 27 = New Relic's runningPods 27).
+      runningPods: {metric: kubernetes.pods.running, space: sum}
+      # No kubernetes.cpu.usage.total on this cluster: node CPU comes from the system
+      # check. cpuUsedCores = (100 - idle) / 100 * cores (checked live: ~2.01 on 12
+      # cores); percent of allocatable = (100 - idle) * cores / allocatable (~16.78).
+      # Like every multi-metric expr, max/min of these are refused as manual.
+      cpuUsedCores:
+        metrics: {idle: system.cpu.idle, cores: system.cpu.num_cores}
+        expr: "(100 - {idle}) / 100 * {cores}"
+        unit: cores
+      allocatableCpuCoresUtilization:
+        metrics: {idle: system.cpu.idle, cores: system.cpu.num_cores, alloc: kubernetes_state.node.cpu_allocatable}
+        expr: "(100 - {idle}) * {cores} / {alloc}"
+      # Allocatable, in cores / bytes / pods on both sides (checked live: 12, 8054308864, 110).
+      allocatableCpuCores: {metric: kubernetes_state.node.cpu_allocatable, unit: cores}
+      allocatableMemoryBytes: {metric: kubernetes_state.node.memory_allocatable, unit: bytes}
+      allocatablePods: {metric: kubernetes_state.node.pods_allocatable}
+      # kubelet gauge, a 0-1 fraction (0.0279); New Relic's percent is 2.79.
+      fsCapacityUtilization: {metric: kubernetes.node.filesystem.usage_pct, divide: 100}
+      # Left unmapped on purpose, so a query on them is reported manual:
+      # memoryUsedBytes, memoryWorkingSetBytes and allocatableMemoryUtilization. No
+      # Datadog node metric matches (checked live: New Relic working set 5.21 GB,
+      # system.mem total - usable 4.73 GB, system.mem.used 7.96 GB). Also capacity*,
+      # condition and the other node attributes.
+
+  K8sPodSample:
+    kind: infra
+    description: NR Kubernetes pod sample -> kubernetes_state.pod.status_phase (1 per pod in its current phase)
+    # uniqueCount(podName): sum of the metric, per FACET value (checked live: sum by
+    # kube_namespace o11y-load 10, kube-system 9, newrelic 5, datadog 3 and by
+    # pod_phase running 27, identical to New Relic). kubernetes_state.pod.count is not
+    # used: it is not 1 per pod and has no pod_phase.
+    entity_attribute: podName
+    entity_count_metric: kubernetes_state.pod.status_phase
+    attributes:
+      podName: {tag: pod_name}
+      namespaceName: {tag: kube_namespace}
+      namespace: {tag: kube_namespace}
+      clusterName: {tag: kube_cluster_name}
+      nodeName: {tag: kube_node}
+      deploymentName: {tag: kube_deployment}
+      # New Relic's status is capitalised (Running), Datadog's pod_phase lowercase.
+      status:
+        tag: pod_phase
+        values:
+          Running: [running]
+          Pending: [pending]
+          Succeeded: [succeeded]
+          Failed: [failed]
+          Unknown: [unknown]
+      # No measure attributes: count(*) of pod samples has no metric form.
+
+  K8sDeploymentSample:
+    kind: infra
+    description: NR Kubernetes deployment sample -> kubernetes_state.deployment.replicas_*
+    attributes:
+      deploymentName: {tag: kube_deployment}
+      namespaceName: {tag: kube_namespace}
+      namespace: {tag: kube_namespace}
+      clusterName: {tag: kube_cluster_name}
+      # Replica counts match New Relic per deployment (checked live: web 3, cpu-burner 2,
+      # unready desired 2 / available 0).
+      podsDesired: {metric: kubernetes_state.deployment.replicas_desired}
+      podsAvailable: {metric: kubernetes_state.deployment.replicas_available}
+      podsUnavailable: {metric: kubernetes_state.deployment.replicas_unavailable}
+      podsReady: {metric: kubernetes_state.deployment.replicas_ready}
+      podsTotal: {metric: kubernetes_state.deployment.replicas}
+
+  K8sDaemonsetSample:
+    kind: infra
+    description: NR Kubernetes daemonset sample -> kubernetes_state.daemonset.*
+    attributes:
+      daemonsetName: {tag: kube_daemon_set}
+      namespaceName: {tag: kube_namespace}
+      namespace: {tag: kube_namespace}
+      clusterName: {tag: kube_cluster_name}
+      podsDesired: {metric: kubernetes_state.daemonset.desired}
+      podsReady: {metric: kubernetes_state.daemonset.ready}
+      podsAvailable: {metric: kubernetes_state.daemonset.daemons_available}
+      podsUnavailable: {metric: kubernetes_state.daemonset.daemons_unavailable}
+      podsScheduled: {metric: kubernetes_state.daemonset.scheduled}
+
+  K8sNamespaceSample:
+    kind: infra
+    description: NR Kubernetes namespace sample -> kubernetes_state.namespace.count (tagged by phase)
+    # uniqueCount(namespaceName): sum of kubernetes_state.namespace.count over the
+    # phases (checked live: active 7 + terminating 0 = New Relic's 7). The metric has no
+    # namespace-name tag, so namespaceName is left out of the attributes: a filter or
+    # facet on it is reported manual instead of returning nothing.
+    entity_attribute: namespaceName
+    entity_count_metric: kubernetes_state.namespace.count
+    attributes:
+      clusterName: {tag: kube_cluster_name}
+      status:
+        tag: phase
+        values:
+          Active: [active]
+          Terminating: [terminating]
 
   Log:
     kind: logs

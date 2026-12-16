@@ -178,7 +178,8 @@ func (b *builder) whereTerms(e nrql.Expr, ev *mapping.Event) (terms []scopeTerm,
 				if !tagValueRe.MatchString(val) {
 					return nil, false, cannot("value %q cannot be written in a metric tag scope", val)
 				}
-				terms = append(terms, scopeTerm{tag: tag, neg: x.Op == "!=", vals: []string{scopeValue(tag, val)}})
+				mapped := scopeValues(ev, id.Name, tag, val)
+				terms = append(terms, scopeTerm{tag: tag, neg: x.Op == "!=", in: len(mapped) > 1, vals: mapped})
 			case "LIKE", "NOT LIKE":
 				pat := strings.ReplaceAll(val, "%", "*")
 				if !tagValueRe.MatchString(pat) {
@@ -204,7 +205,7 @@ func (b *builder) whereTerms(e nrql.Expr, ev *mapping.Event) (terms []scopeTerm,
 				if !lit || !tagValueRe.MatchString(s) {
 					return nil, false, cannot("IN value %s cannot be written in a metric tag scope", nrql.ExprString(v))
 				}
-				vals = append(vals, scopeValue(tag, s))
+				vals = append(vals, scopeValues(ev, id.Name, tag, s)...)
 			}
 			terms = append(terms, scopeTerm{tag: tag, neg: x.Not, in: true, vals: vals})
 		default:
@@ -223,6 +224,32 @@ func scopeValue(tag, v string) string {
 		return v
 	}
 	return strings.ToLower(v)
+}
+
+// scopeValues is the Datadog tag value(s) of a New Relic value: the attribute's
+// value map when it has an entry for it (K8sPodSample status "Running" ->
+// pod_phase "running"; exact key first, then case-insensitive), else the value
+// as scopeValue writes it.
+func scopeValues(ev *mapping.Event, attr, tag, v string) []string {
+	if a, ok := ev.Attribute(attr); ok && len(a.Values) > 0 {
+		m, found := a.Values[v]
+		if !found {
+			for k, mv := range a.Values {
+				if strings.EqualFold(k, v) {
+					m, found = mv, true
+					break
+				}
+			}
+		}
+		if found && len(m) > 0 {
+			out := make([]string, len(m))
+			for i, x := range m {
+				out[i] = scopeValue(tag, x)
+			}
+			return out
+		}
+	}
+	return []string{scopeValue(tag, v)}
 }
 
 func renderScope(terms []scopeTerm) string {
@@ -618,14 +645,23 @@ func (b *builder) infraAgg(call *nrql.Call, agg *mapping.Aggregation, ev *mappin
 	if ops := attr.Operands(); len(ops) > 0 {
 		return b.multiMetricAgg(call, agg, id.Name, attr, ops, scope, gs)
 	}
+	// attr.Space pins the space aggregator (a metric split per namespace/deployment
+	// series is summed, whatever the function); the function still drives the time
+	// aggregator, so it is not swapped by a decreasing transform either.
+	space := agg.Space
+	if attr.Space != "" {
+		space = attr.Space
+		if space != agg.Space {
+			b.note("%s(%s) aggregates %s across series with %s: (catalog space), not %s:; the %s function still sets the time aggregation", call.Name, id.Name, attr.Metric, space, agg.Space, call.Name)
+		}
+	}
 	// A decreasing transform (100 - idle) turns the New Relic maximum into the
 	// minimum of the Datadog metric and the reverse, so the space aggregator is
 	// swapped. The monitor's outer time aggregator is applied to the transformed
 	// series, so it keeps the New Relic function; the rollup inside the metric
 	// query is swapped by the callers (see signal.decreasing).
 	decreasing := attr.Decreasing && attr.Expr != ""
-	space := agg.Space
-	if decreasing {
+	if decreasing && attr.Space == "" {
 		if sw := flipExtreme(space); sw != space {
 			space = sw
 			b.note("%s(%s) is %s over %s, a decreasing transform, so the metric is aggregated with %s: instead of %s:", call.Name, id.Name, strings.ReplaceAll(attr.Expr, "{m}", attr.Metric), attr.Metric, space, agg.Space)
@@ -677,8 +713,12 @@ func (b *builder) multiMetricAgg(call *nrql.Call, agg *mapping.Aggregation, attr
 		monType: "query alert", timeAgg: agg.Time, exprTmpl: attr.Expr,
 		conv: attr.ToDD, desc: fmt.Sprintf("%s of %s", call.Name, attrName),
 	}
+	space := agg.Space
+	if attr.Space != "" {
+		space = attr.Space // catalog space aggregator; the function still sets the time aggregation
+	}
 	for _, o := range ops {
-		sig.operands = append(sig.operands, operand{name: o.Name, query: fmt.Sprintf("%s:%s%s%s", agg.Space, o.Metric, scope, gs)})
+		sig.operands = append(sig.operands, operand{name: o.Name, query: fmt.Sprintf("%s:%s%s%s", space, o.Metric, scope, gs)})
 	}
 	sig.body = sig.expand(func(o operand) string { return o.query })
 	// anomalyBody stays empty: anomalies() cannot wrap arithmetic.

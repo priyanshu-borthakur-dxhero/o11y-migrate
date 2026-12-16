@@ -1,0 +1,107 @@
+<!doctype html><html><head><meta charset="utf-8"><title>o11y-migrate parity report</title>
+<style>body{font:14px system-ui,sans-serif;margin:24px;color:#222}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f4f4f4}.match{background:#e6f4ea}.close{background:#fff8e1}.explained{background:#eef6e0}.different,.error,.no_data{background:#fde7e9}.valid{background:#e8f0fe}.skipped{color:#777}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;margin-right:6px;border:1px solid #ccc}small{color:#666}
+table.s{margin:6px 0 2px;font-size:13px}table.s td,table.s th{padding:3px 6px}td.n{text-align:right;font-variant-numeric:tabular-nums}</style></head><body>
+<h1>Parity report</h1><p>Generated 2026-12-16T12:07:02Z. Both platforms were asked over 2026-12-16T11:45:00Z to 2026-12-16T12:00:00Z UTC (15m0s). Numbers come from two separate app copies, so a tolerance applies.</p>
+<p><span class="pill match">match: 13</span></p>
+<table><tr><th>Kind</th><th>Where</th><th>Item</th><th>Status</th><th>Verdict</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Detail</th></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Kubernetes / Kubernetes</td><td>Nodes</td><td>auto_warn</td><td><b>match</b></td><td>1</td><td>1</td><td>0%</td><td>1 series: 1 match<br><small>compared as the number of kube_node series with a value (count_not_null)</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td></td><td>uniquecount(nodeName)</td><td>count</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Kubernetes / Kubernetes</td><td>Running pods</td><td>auto</td><td><b>match</b></td><td>27</td><td>26.978</td><td>0%</td><td>1 series: 1 match
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td></td><td>average(runningPods)</td><td>average</td><td class="n">27</td><td class="n">26.978</td><td class="n">-0.1%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Kubernetes / Kubernetes</td><td>Node CPU used (cores)</td><td>auto</td><td><b>match</b></td><td>1.7628</td><td>1.8453</td><td>4%</td><td>1 series: 1 match
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td></td><td>average(cpuUsedCores)</td><td>average</td><td class="n">1.7628</td><td class="n">1.8453</td><td class="n">&#43;4.5%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Kubernetes / Kubernetes</td><td>Node CPU % of allocatable</td><td>auto</td><td><b>match</b></td><td>14.69</td><td>15.377</td><td>4%</td><td>1 series: 1 match
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td></td><td>average(allocatableCpuCoresUtilization)</td><td>average</td><td class="n">14.69</td><td class="n">15.377</td><td class="n">&#43;4.5%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Kubernetes / Kubernetes</td><td>Namespaces</td><td>auto</td><td><b>match</b></td><td>7</td><td>7</td><td>0%</td><td>1 series: 1 match
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td></td><td>uniquecount(namespaceName)</td><td>count</td><td class="n">7</td><td class="n">7</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Kubernetes / Kubernetes</td><td>Pods in o11y-load</td><td>auto</td><td><b>match</b></td><td>10</td><td>10</td><td>0%</td><td>1 series: 1 match
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td></td><td>uniquecount(podName)</td><td>count</td><td class="n">10</td><td class="n">10</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Kubernetes / Kubernetes</td><td>Node CPU used vs allocatable (cores)</td><td>auto</td><td><b>match</b></td><td></td><td></td><td></td><td>2 series: 2 match
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td></td><td>used</td><td>average</td><td class="n">1.7628</td><td class="n">1.8453</td><td class="n">&#43;4.5%</td><td>match</td><td></td></tr>
+<tr class="match"><td></td><td>allocatable</td><td>average</td><td class="n">12</td><td class="n">12</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Kubernetes / Kubernetes</td><td>Pods by namespace</td><td>auto</td><td><b>match</b></td><td></td><td></td><td></td><td>4 series: 4 match<br><small>compared per kube_namespace</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td>kube_namespace=datadog</td><td>uniquecount(podName)</td><td>count</td><td class="n">3</td><td class="n">3</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_namespace=kube-system</td><td>uniquecount(podName)</td><td>count</td><td class="n">9</td><td class="n">9</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_namespace=newrelic</td><td>uniquecount(podName)</td><td>count</td><td class="n">5</td><td class="n">5</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_namespace=o11y-load</td><td>uniquecount(podName)</td><td>count</td><td class="n">10</td><td class="n">10</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Kubernetes / Kubernetes</td><td>Pods by phase</td><td>auto</td><td><b>match</b></td><td>27</td><td>27</td><td>0%</td><td>1 series: 1 match<br><small>compared per pod_phase</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td>pod_phase=running</td><td>uniquecount(podName)</td><td>count</td><td class="n">27</td><td class="n">27</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Kubernetes / Kubernetes</td><td>Deployments: desired vs available</td><td>auto</td><td><b>match</b></td><td></td><td></td><td></td><td>24 series: 24 match<br><small>compared per kube_deployment</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td>kube_deployment=cpu-burner</td><td>Desired</td><td>average</td><td class="n">2</td><td class="n">2</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=cpu-burner</td><td>Available</td><td>average</td><td class="n">2</td><td class="n">2</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=cpu-burner</td><td>Unavailable</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=cpu-burner</td><td>Ready</td><td>average</td><td class="n">2</td><td class="n">2</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=crashloop</td><td>Desired</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=crashloop</td><td>Available</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=crashloop</td><td>Unavailable</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=crashloop</td><td>Ready</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=loadgen</td><td>Desired</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=loadgen</td><td>Available</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=loadgen</td><td>Unavailable</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=loadgen</td><td>Ready</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=mem-holder</td><td>Desired</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=mem-holder</td><td>Available</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=mem-holder</td><td>Unavailable</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=mem-holder</td><td>Ready</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=unready</td><td>Desired</td><td>average</td><td class="n">2</td><td class="n">2</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=unready</td><td>Available</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=unready</td><td>Unavailable</td><td>average</td><td class="n">2</td><td class="n">2</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=unready</td><td>Ready</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=web</td><td>Desired</td><td>average</td><td class="n">3</td><td class="n">3</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=web</td><td>Available</td><td>average</td><td class="n">3</td><td class="n">3</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=web</td><td>Unavailable</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=web</td><td>Ready</td><td>average</td><td class="n">3</td><td class="n">3</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Kubernetes / Kubernetes</td><td>Available replicas by deployment</td><td>auto</td><td><b>match</b></td><td></td><td></td><td></td><td>6 series: 6 match<br><small>compared per kube_deployment</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td>kube_deployment=cpu-burner</td><td>average(podsAvailable)</td><td>average</td><td class="n">2</td><td class="n">2</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=crashloop</td><td>average(podsAvailable)</td><td>average</td><td class="n">0.066667</td><td class="n">0.066667</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=loadgen</td><td>average(podsAvailable)</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=mem-holder</td><td>average(podsAvailable)</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=unready</td><td>average(podsAvailable)</td><td>average</td><td class="n">0</td><td class="n">0</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_deployment=web</td><td>average(podsAvailable)</td><td>average</td><td class="n">3</td><td class="n">3</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Kubernetes / Kubernetes</td><td>DaemonSets: desired vs ready</td><td>auto</td><td><b>match</b></td><td></td><td></td><td></td><td>12 series: 12 match<br><small>compared per kube_daemon_set</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td>kube_daemon_set=datadog-agent</td><td>Desired</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_daemon_set=datadog-agent</td><td>Ready</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_daemon_set=datadog-agent</td><td>Available</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_daemon_set=kube-proxy</td><td>Desired</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_daemon_set=kube-proxy</td><td>Ready</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_daemon_set=kube-proxy</td><td>Available</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_daemon_set=newrelic-bundle-nrk8s-controlplane</td><td>Desired</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_daemon_set=newrelic-bundle-nrk8s-controlplane</td><td>Ready</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_daemon_set=newrelic-bundle-nrk8s-controlplane</td><td>Available</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_daemon_set=newrelic-bundle-nrk8s-kubelet</td><td>Desired</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_daemon_set=newrelic-bundle-nrk8s-kubelet</td><td>Ready</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_daemon_set=newrelic-bundle-nrk8s-kubelet</td><td>Available</td><td>average</td><td class="n">1</td><td class="n">1</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+</table></td></tr>
+<tr class="match"><td>widget</td><td>[migrate-test] Infra - Kubernetes / Kubernetes</td><td>Node capacity</td><td>auto</td><td><b>match</b></td><td></td><td></td><td></td><td>4 series: 4 match<br><small>compared per kube_node</small>
+<table class="s"><tr><th>Group</th><th>Column</th><th>Kind</th><th>New Relic</th><th>Datadog</th><th>Diff</th><th>Verdict</th><th>Note</th></tr>
+<tr class="match"><td>kube_node=docker-desktop</td><td>CPU cores</td><td>average</td><td class="n">12</td><td class="n">12</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_node=docker-desktop</td><td>Memory GB</td><td>average</td><td class="n">8.0543</td><td class="n">8.0543</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_node=docker-desktop</td><td>Pods</td><td>average</td><td class="n">110</td><td class="n">110</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+<tr class="match"><td>kube_node=docker-desktop</td><td>Disk used %</td><td>average</td><td class="n">2.7899</td><td class="n">2.7899</td><td class="n">&#43;0.0%</td><td>match</td><td></td></tr>
+</table></td></tr>
+</table></body></html>

@@ -1,0 +1,795 @@
+[
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Kubernetes / Kubernetes",
+    "name": "Nodes",
+    "status": "auto_warn",
+    "verdict": "match",
+    "nr": 1,
+    "dd": 1,
+    "relDiff": 0,
+    "series": [
+      {
+        "column": "uniquecount(nodeName)",
+        "kind": "count",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared as the number of kube_node series with a value (count_not_null)"
+    ],
+    "detail": "1 series: 1 match",
+    "nrql": "SELECT uniqueCount(nodeName) FROM K8sNodeSample WHERE clusterName = 'o11y-lab'",
+    "nrqlRun": "SELECT uniqueCount(nodeName) AS 'c0' FROM K8sNodeSample WHERE clusterName = 'o11y-lab' SINCE 1797421500000 UNTIL 1797422400000",
+    "ddQuery": "avg:kubernetes_state.node.cpu_allocatable{kube_node:*,kube_cluster_name:o11y-lab} by {kube_node}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Kubernetes / Kubernetes",
+    "name": "Running pods",
+    "status": "auto",
+    "verdict": "match",
+    "nr": 27,
+    "dd": 26.977777777777778,
+    "relDiff": 0.000823045267489709,
+    "series": [
+      {
+        "column": "average(runningPods)",
+        "kind": "average",
+        "nr": 27,
+        "dd": 26.977777777777778,
+        "diff": -0.000823045267489709,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "detail": "1 series: 1 match",
+    "nrql": "SELECT average(runningPods) FROM K8sNodeSample WHERE clusterName = 'o11y-lab'",
+    "nrqlRun": "SELECT average(runningPods) AS 'c0' FROM K8sNodeSample WHERE clusterName = 'o11y-lab' SINCE 1797421500000 UNTIL 1797422400000",
+    "ddQuery": "sum:kubernetes.pods.running{kube_node:*,kube_cluster_name:o11y-lab}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Kubernetes / Kubernetes",
+    "name": "Node CPU used (cores)",
+    "status": "auto",
+    "verdict": "match",
+    "nr": 1.7628141522666665,
+    "dd": 1.8452535605144225,
+    "relDiff": 0.044676466157189475,
+    "series": [
+      {
+        "column": "average(cpuUsedCores)",
+        "kind": "average",
+        "nr": 1.7628141522666665,
+        "dd": 1.8452535605144225,
+        "diff": 0.044676466157189475,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "detail": "1 series: 1 match",
+    "nrql": "SELECT average(cpuUsedCores) FROM K8sNodeSample WHERE clusterName = 'o11y-lab'",
+    "nrqlRun": "SELECT average(cpuUsedCores) AS 'c0' FROM K8sNodeSample WHERE clusterName = 'o11y-lab' SINCE 1797421500000 UNTIL 1797422400000",
+    "ddQuery": "avg:system.cpu.idle{kube_node:*,kube_cluster_name:o11y-lab}; avg:system.cpu.num_cores{kube_node:*,kube_cluster_name:o11y-lab}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Kubernetes / Kubernetes",
+    "name": "Node CPU % of allocatable",
+    "status": "auto",
+    "verdict": "match",
+    "nr": 14.690117935555554,
+    "dd": 15.377113004286855,
+    "relDiff": 0.04467646615718956,
+    "series": [
+      {
+        "column": "average(allocatableCpuCoresUtilization)",
+        "kind": "average",
+        "nr": 14.690117935555554,
+        "dd": 15.377113004286855,
+        "diff": 0.04467646615718956,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "detail": "1 series: 1 match",
+    "nrql": "SELECT average(allocatableCpuCoresUtilization) FROM K8sNodeSample WHERE clusterName = 'o11y-lab'",
+    "nrqlRun": "SELECT average(allocatableCpuCoresUtilization) AS 'c0' FROM K8sNodeSample WHERE clusterName = 'o11y-lab' SINCE 1797421500000 UNTIL 1797422400000",
+    "ddQuery": "avg:system.cpu.idle{kube_node:*,kube_cluster_name:o11y-lab}; avg:system.cpu.num_cores{kube_node:*,kube_cluster_name:o11y-lab}; avg:kubernetes_state.node.cpu_allocatable{kube_node:*,kube_cluster_name:o11y-lab}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Kubernetes / Kubernetes",
+    "name": "Namespaces",
+    "status": "auto",
+    "verdict": "match",
+    "nr": 7,
+    "dd": 7,
+    "relDiff": 0,
+    "series": [
+      {
+        "column": "uniquecount(namespaceName)",
+        "kind": "count",
+        "nr": 7,
+        "dd": 7,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "detail": "1 series: 1 match",
+    "nrql": "SELECT uniqueCount(namespaceName) FROM K8sNamespaceSample WHERE clusterName = 'o11y-lab'",
+    "nrqlRun": "SELECT uniqueCount(namespaceName) AS 'c0' FROM K8sNamespaceSample WHERE clusterName = 'o11y-lab' SINCE 1797421500000 UNTIL 1797422400000",
+    "ddQuery": "sum:kubernetes_state.namespace.count{kube_cluster_name:o11y-lab}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Kubernetes / Kubernetes",
+    "name": "Pods in o11y-load",
+    "status": "auto",
+    "verdict": "match",
+    "nr": 10,
+    "dd": 10,
+    "relDiff": 0,
+    "series": [
+      {
+        "column": "uniquecount(podName)",
+        "kind": "count",
+        "nr": 10,
+        "dd": 10,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "detail": "1 series: 1 match",
+    "nrql": "SELECT uniqueCount(podName) FROM K8sPodSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load'",
+    "nrqlRun": "SELECT uniqueCount(podName) AS 'c0' FROM K8sPodSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' SINCE 1797421500000 UNTIL 1797422400000",
+    "ddQuery": "sum:kubernetes_state.pod.status_phase{kube_cluster_name:o11y-lab,kube_namespace:o11y-load}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Kubernetes / Kubernetes",
+    "name": "Node CPU used vs allocatable (cores)",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "column": "used",
+        "kind": "average",
+        "nr": 1.7628141522666665,
+        "dd": 1.8452535605144225,
+        "diff": 0.044676466157189475,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "column": "allocatable",
+        "kind": "average",
+        "nr": 12,
+        "dd": 12,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "detail": "2 series: 2 match",
+    "nrql": "SELECT average(cpuUsedCores) AS 'used', average(allocatableCpuCores) AS 'allocatable' FROM K8sNodeSample WHERE clusterName = 'o11y-lab' TIMESERIES AUTO",
+    "nrqlRun": "SELECT average(cpuUsedCores) AS 'c0', average(allocatableCpuCores) AS 'c1' FROM K8sNodeSample WHERE clusterName = 'o11y-lab' SINCE 1797421500000 UNTIL 1797422400000",
+    "ddQuery": "avg:system.cpu.idle{kube_node:*,kube_cluster_name:o11y-lab}; avg:system.cpu.num_cores{kube_node:*,kube_cluster_name:o11y-lab}; avg:kubernetes_state.node.cpu_allocatable{kube_node:*,kube_cluster_name:o11y-lab}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Kubernetes / Kubernetes",
+    "name": "Pods by namespace",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "kube_namespace=datadog",
+        "column": "uniquecount(podName)",
+        "kind": "count",
+        "nr": 3,
+        "dd": 3,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_namespace=kube-system",
+        "column": "uniquecount(podName)",
+        "kind": "count",
+        "nr": 9,
+        "dd": 9,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_namespace=newrelic",
+        "column": "uniquecount(podName)",
+        "kind": "count",
+        "nr": 5,
+        "dd": 5,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_namespace=o11y-load",
+        "column": "uniquecount(podName)",
+        "kind": "count",
+        "nr": 10,
+        "dd": 10,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per kube_namespace"
+    ],
+    "detail": "4 series: 4 match",
+    "nrql": "SELECT uniqueCount(podName) FROM K8sPodSample WHERE clusterName = 'o11y-lab' FACET namespaceName",
+    "nrqlRun": "SELECT uniqueCount(podName) AS 'c0' FROM K8sPodSample WHERE clusterName = 'o11y-lab' FACET namespaceName LIMIT MAX SINCE 1797421500000 UNTIL 1797422400000",
+    "ddQuery": "sum:kubernetes_state.pod.status_phase{kube_cluster_name:o11y-lab} by {kube_namespace}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Kubernetes / Kubernetes",
+    "name": "Pods by phase",
+    "status": "auto",
+    "verdict": "match",
+    "nr": 27,
+    "dd": 27,
+    "relDiff": 0,
+    "series": [
+      {
+        "key": "pod_phase=running",
+        "column": "uniquecount(podName)",
+        "kind": "count",
+        "nr": 27,
+        "dd": 27,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per pod_phase"
+    ],
+    "detail": "1 series: 1 match",
+    "nrql": "SELECT uniqueCount(podName) FROM K8sPodSample WHERE clusterName = 'o11y-lab' FACET status",
+    "nrqlRun": "SELECT uniqueCount(podName) AS 'c0' FROM K8sPodSample WHERE clusterName = 'o11y-lab' FACET status LIMIT MAX SINCE 1797421500000 UNTIL 1797422400000",
+    "ddQuery": "sum:kubernetes_state.pod.status_phase{kube_cluster_name:o11y-lab} by {pod_phase}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Kubernetes / Kubernetes",
+    "name": "Deployments: desired vs available",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "kube_deployment=cpu-burner",
+        "column": "Desired",
+        "kind": "average",
+        "nr": 2,
+        "dd": 2,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=cpu-burner",
+        "column": "Available",
+        "kind": "average",
+        "nr": 2,
+        "dd": 2,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=cpu-burner",
+        "column": "Unavailable",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=cpu-burner",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 2,
+        "dd": 2,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=crashloop",
+        "column": "Desired",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=crashloop",
+        "column": "Available",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=crashloop",
+        "column": "Unavailable",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=crashloop",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=loadgen",
+        "column": "Desired",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=loadgen",
+        "column": "Available",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=loadgen",
+        "column": "Unavailable",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=loadgen",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=mem-holder",
+        "column": "Desired",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=mem-holder",
+        "column": "Available",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=mem-holder",
+        "column": "Unavailable",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=mem-holder",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=unready",
+        "column": "Desired",
+        "kind": "average",
+        "nr": 2,
+        "dd": 2,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=unready",
+        "column": "Available",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=unready",
+        "column": "Unavailable",
+        "kind": "average",
+        "nr": 2,
+        "dd": 2,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=unready",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=web",
+        "column": "Desired",
+        "kind": "average",
+        "nr": 3,
+        "dd": 3,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=web",
+        "column": "Available",
+        "kind": "average",
+        "nr": 3,
+        "dd": 3,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=web",
+        "column": "Unavailable",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=web",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 3,
+        "dd": 3,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per kube_deployment"
+    ],
+    "detail": "24 series: 24 match",
+    "nrql": "SELECT latest(podsDesired) AS 'Desired', latest(podsAvailable) AS 'Available', latest(podsUnavailable) AS 'Unavailable', latest(podsReady) AS 'Ready' FROM K8sDeploymentSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET deploymentName",
+    "nrqlRun": "SELECT latest(podsDesired) AS 'c0', latest(podsAvailable) AS 'c1', latest(podsUnavailable) AS 'c2', latest(podsReady) AS 'c3' FROM K8sDeploymentSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET deploymentName LIMIT MAX SINCE 1797421500000 UNTIL 1797422400000",
+    "ddQuery": "avg:kubernetes_state.deployment.replicas_desired{kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_deployment}; avg:kubernetes_state.deployment.replicas_available{kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_deployment}; avg:kubernetes_state.deployment.replicas_unavailable{kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_deployment}; avg:kubernetes_state.deployment.replicas_ready{kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_deployment}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Kubernetes / Kubernetes",
+    "name": "Available replicas by deployment",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "kube_deployment=cpu-burner",
+        "column": "average(podsAvailable)",
+        "kind": "average",
+        "nr": 2,
+        "dd": 2,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=crashloop",
+        "column": "average(podsAvailable)",
+        "kind": "average",
+        "nr": 0.06666666666666667,
+        "dd": 0.06666666666666667,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=loadgen",
+        "column": "average(podsAvailable)",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=mem-holder",
+        "column": "average(podsAvailable)",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=unready",
+        "column": "average(podsAvailable)",
+        "kind": "average",
+        "nr": 0,
+        "dd": 0,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_deployment=web",
+        "column": "average(podsAvailable)",
+        "kind": "average",
+        "nr": 3,
+        "dd": 3,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per kube_deployment"
+    ],
+    "detail": "6 series: 6 match",
+    "nrql": "SELECT average(podsAvailable) FROM K8sDeploymentSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET deploymentName TIMESERIES AUTO",
+    "nrqlRun": "SELECT average(podsAvailable) AS 'c0' FROM K8sDeploymentSample WHERE clusterName = 'o11y-lab' AND namespaceName = 'o11y-load' FACET deploymentName LIMIT MAX SINCE 1797421500000 UNTIL 1797422400000",
+    "ddQuery": "avg:kubernetes_state.deployment.replicas_available{kube_cluster_name:o11y-lab,kube_namespace:o11y-load} by {kube_deployment}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Kubernetes / Kubernetes",
+    "name": "DaemonSets: desired vs ready",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "kube_daemon_set=datadog-agent",
+        "column": "Desired",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_daemon_set=datadog-agent",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_daemon_set=datadog-agent",
+        "column": "Available",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_daemon_set=kube-proxy",
+        "column": "Desired",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_daemon_set=kube-proxy",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_daemon_set=kube-proxy",
+        "column": "Available",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_daemon_set=newrelic-bundle-nrk8s-controlplane",
+        "column": "Desired",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_daemon_set=newrelic-bundle-nrk8s-controlplane",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_daemon_set=newrelic-bundle-nrk8s-controlplane",
+        "column": "Available",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_daemon_set=newrelic-bundle-nrk8s-kubelet",
+        "column": "Desired",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_daemon_set=newrelic-bundle-nrk8s-kubelet",
+        "column": "Ready",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_daemon_set=newrelic-bundle-nrk8s-kubelet",
+        "column": "Available",
+        "kind": "average",
+        "nr": 1,
+        "dd": 1,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per kube_daemon_set"
+    ],
+    "detail": "12 series: 12 match",
+    "nrql": "SELECT latest(podsDesired) AS 'Desired', latest(podsReady) AS 'Ready', latest(podsAvailable) AS 'Available' FROM K8sDaemonsetSample WHERE clusterName = 'o11y-lab' FACET daemonsetName",
+    "nrqlRun": "SELECT latest(podsDesired) AS 'c0', latest(podsReady) AS 'c1', latest(podsAvailable) AS 'c2' FROM K8sDaemonsetSample WHERE clusterName = 'o11y-lab' FACET daemonsetName LIMIT MAX SINCE 1797421500000 UNTIL 1797422400000",
+    "ddQuery": "avg:kubernetes_state.daemonset.desired{kube_cluster_name:o11y-lab} by {kube_daemon_set}; avg:kubernetes_state.daemonset.ready{kube_cluster_name:o11y-lab} by {kube_daemon_set}; avg:kubernetes_state.daemonset.daemons_available{kube_cluster_name:o11y-lab} by {kube_daemon_set}"
+  },
+  {
+    "kind": "widget",
+    "parent": "[migrate-test] Infra - Kubernetes / Kubernetes",
+    "name": "Node capacity",
+    "status": "auto",
+    "verdict": "match",
+    "series": [
+      {
+        "key": "kube_node=docker-desktop",
+        "column": "CPU cores",
+        "kind": "average",
+        "nr": 12,
+        "dd": 12,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_node=docker-desktop",
+        "column": "Memory GB",
+        "kind": "average",
+        "nr": 8.054308864,
+        "dd": 8.054308864,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_node=docker-desktop",
+        "column": "Pods",
+        "kind": "average",
+        "nr": 110,
+        "dd": 110,
+        "diff": 0,
+        "diffUnit": "rel",
+        "verdict": "match"
+      },
+      {
+        "key": "kube_node=docker-desktop",
+        "column": "Disk used %",
+        "kind": "average",
+        "nr": 2.789905602173536,
+        "dd": 2.7899108032573006,
+        "diff": 0.0000018642473295162921,
+        "diffUnit": "rel",
+        "verdict": "match"
+      }
+    ],
+    "checks": [
+      "compared per kube_node"
+    ],
+    "detail": "4 series: 4 match",
+    "nrql": "SELECT latest(allocatableCpuCores) AS 'CPU cores', latest(allocatableMemoryBytes) / 1e9 AS 'Memory GB', latest(allocatablePods) AS 'Pods', average(fsCapacityUtilization) AS 'Disk used %' FROM K8sNodeSample WHERE clusterName = 'o11y-lab' FACET nodeName",
+    "nrqlRun": "SELECT latest(allocatableCpuCores) AS 'c0', latest(allocatableMemoryBytes) / 1e9 AS 'c1', latest(allocatablePods) AS 'c2', average(fsCapacityUtilization) AS 'c3' FROM K8sNodeSample WHERE clusterName = 'o11y-lab' FACET nodeName LIMIT MAX SINCE 1797421500000 UNTIL 1797422400000",
+    "ddQuery": "avg:kubernetes_state.node.cpu_allocatable{kube_node:*,kube_cluster_name:o11y-lab} by {kube_node}; avg:kubernetes_state.node.memory_allocatable{kube_node:*,kube_cluster_name:o11y-lab} by {kube_node}; avg:kubernetes_state.node.pods_allocatable{kube_node:*,kube_cluster_name:o11y-lab} by {kube_node}; avg:kubernetes.node.filesystem.usage_pct{kube_node:*,kube_cluster_name:o11y-lab} by {kube_node}"
+  }
+]
