@@ -8,6 +8,7 @@ import (
 
 	"o11y-migrate/internal/fsutil"
 	"o11y-migrate/internal/mapping"
+	"o11y-migrate/internal/model"
 	"o11y-migrate/internal/snapshot"
 	"o11y-migrate/internal/target/datadog"
 	tdd "o11y-migrate/internal/translate/datadog"
@@ -23,17 +24,25 @@ func init() {
 	register("generate", "write Terraform and JSON drafts for the translated items", cmdGenerate)
 }
 
-// translateSnapshot loads a verified snapshot and translates it. Both plan and
-// generate go through here, so they can never disagree.
-func translateSnapshot(cmd, dir, mappingPath string, env *Env) ([]tdd.Result, []tdd.DashboardResult, int) {
+// translated is a verified snapshot with its translation.
+type translated struct {
+	Inventory  *model.Inventory
+	Catalog    *mapping.Catalog
+	Results    []tdd.Result
+	Dashboards []tdd.DashboardResult
+}
+
+// loadTranslated loads a verified snapshot and translates it. plan, generate
+// and assess all go through here, so they can never disagree.
+func loadTranslated(cmd, dir, mappingPath string, env *Env) (*translated, int) {
 	s, err := snapshot.Read(dir)
 	if err != nil {
 		fmt.Fprintf(env.Stderr, "migrate %s: %v\n", cmd, err)
-		return nil, nil, exitRuntime
+		return nil, exitRuntime
 	}
 	if err := s.Verify(); err != nil {
 		fmt.Fprintf(env.Stderr, "migrate %s: %v\n", cmd, err)
-		return nil, nil, exitRuntime
+		return nil, exitRuntime
 	}
 	var cat *mapping.Catalog
 	if mappingPath == "" {
@@ -43,9 +52,24 @@ func translateSnapshot(cmd, dir, mappingPath string, env *Env) ([]tdd.Result, []
 	}
 	if err != nil {
 		fmt.Fprintf(env.Stderr, "migrate %s: mapping: %v\n", cmd, err)
-		return nil, nil, exitUsage
+		return nil, exitUsage
 	}
-	return tdd.TranslateAll(s.Inventory, cat), tdd.TranslateDashboards(s.Inventory, cat), exitOK
+	return &translated{
+		Inventory:  s.Inventory,
+		Catalog:    cat,
+		Results:    tdd.TranslateAll(s.Inventory, cat),
+		Dashboards: tdd.TranslateDashboards(s.Inventory, cat),
+	}, exitOK
+}
+
+// translateSnapshot loads a verified snapshot and translates it. Both plan and
+// generate go through here, so they can never disagree.
+func translateSnapshot(cmd, dir, mappingPath string, env *Env) ([]tdd.Result, []tdd.DashboardResult, int) {
+	t, code := loadTranslated(cmd, dir, mappingPath, env)
+	if code != exitOK {
+		return nil, nil, code
+	}
+	return t.Results, t.Dashboards, exitOK
 }
 
 // printDashboardSummary prints nothing when the snapshot has no dashboards, so

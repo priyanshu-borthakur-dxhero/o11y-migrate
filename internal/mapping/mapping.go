@@ -75,6 +75,24 @@ type Defaults struct {
 	SearchPercentiles []int   `yaml:"search_percentiles"`
 	Anomaly           Anomaly `yaml:"anomaly"`
 	AllowedWindowMins []int   `yaml:"allowed_window_minutes"`
+	// Assessment holds the settings of `migrate assess`; it does not change any
+	// translation.
+	Assessment Assessment `yaml:"assessment"`
+}
+
+// Assessment configures the effort estimate of `migrate assess`.
+type Assessment struct {
+	Minutes AssessmentMinutes `yaml:"minutes"`
+}
+
+// AssessmentMinutes are review-time weights: the minutes a consultant is
+// assumed to need per item, by translation status. They estimate human effort,
+// not tool run time.
+type AssessmentMinutes struct {
+	Auto      float64 `yaml:"auto"`
+	AutoWarn  float64 `yaml:"auto_warn"`
+	AutoDDSQL float64 `yaml:"auto_ddsql"`
+	Manual    float64 `yaml:"manual"`
 }
 
 // Anomaly configures baseline -> anomalies() translation.

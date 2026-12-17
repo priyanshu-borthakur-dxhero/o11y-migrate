@@ -3,6 +3,7 @@
 //
 //	migrate discover   read the source account (read-only) into a snapshot and write the report
 //	migrate report     regenerate the report from a snapshot
+//	migrate assess     write the stage-1 assessment (Excel and HTML) from a snapshot
 //	migrate plan       translate the inventory (not implemented yet)
 //	migrate generate   write Terraform and JSON drafts (not implemented yet)
 //	migrate validate   compare source and target query results (not implemented yet)

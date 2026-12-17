@@ -1,6 +1,7 @@
 package datadog
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -28,11 +29,20 @@ func Slug(s string) string {
 
 // cannotMap means "valid NRQL, but no standard Datadog form": the caller may
 // try DDSQL before giving up.
-type cannotMap struct{ why string }
+type cannotMap struct {
+	why string
+	// blocker, when set, is the structured cause (see Blocker).
+	blocker *Blocker
+}
 
 func (e *cannotMap) Error() string { return e.why }
 
 func cannot(format string, a ...any) error { return &cannotMap{why: fmt.Sprintf(format, a...)} }
+
+// cannotFor is cannot with a structured cause for reports.
+func cannotFor(kind, name, format string, a ...any) error {
+	return &cannotMap{why: fmt.Sprintf(format, a...), blocker: &Blocker{Kind: kind, Name: name}}
+}
 
 // builder accumulates reasons and the status while one rule is translated.
 type builder struct {
@@ -70,6 +80,26 @@ func (b *builder) warn(format string, a ...any) {
 func (b *builder) manual(format string, a ...any) {
 	b.res.Status = StatusManual
 	b.res.Reasons = append(b.res.Reasons, PrefixManual+fmt.Sprintf(format, a...))
+}
+
+// block records a structured cause for the manual status of the item (once per
+// distinct cause).
+func (b *builder) block(kind, name string) {
+	bl := Blocker{Kind: kind, Name: name}
+	for _, x := range b.res.Blockers {
+		if x == bl {
+			return
+		}
+	}
+	b.res.Blockers = append(b.res.Blockers, bl)
+}
+
+// blockErr records the structured cause carried by a cannotMap error, if any.
+func (b *builder) blockErr(err error) {
+	var cm *cannotMap
+	if errors.As(err, &cm) && cm.blocker != nil {
+		b.block(cm.blocker.Kind, cm.blocker.Name)
+	}
 }
 
 // roundNum trims float noise (95*0.01 = 0.9500000000000001).

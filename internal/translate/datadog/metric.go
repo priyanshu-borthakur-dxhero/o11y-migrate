@@ -14,13 +14,13 @@ import (
 func (b *builder) standard(q *nrql.Query) (*signal, error) {
 	switch {
 	case q.FromSubquery != nil:
-		return nil, cannot("FROM (subquery) has no standard monitor equivalent")
+		return nil, cannotFor(BlockerNRQLClause, "FROM subquery", "FROM (subquery) has no standard monitor equivalent")
 	case len(q.Joins) > 0:
-		return nil, cannot("JOIN has no standard monitor equivalent")
+		return nil, cannotFor(BlockerNRQLClause, "JOIN", "JOIN has no standard monitor equivalent")
 	case len(q.From) != 1:
-		return nil, cannot("querying several event types (%s) at once", strings.Join(q.From, ", "))
+		return nil, cannotFor(BlockerNRQLClause, "several event types in FROM", "querying several event types (%s) at once", strings.Join(q.From, ", "))
 	case q.CompareWith != nil:
-		return nil, cannot("COMPARE WITH has no standard monitor equivalent")
+		return nil, cannotFor(BlockerNRQLClause, "COMPARE WITH", "COMPARE WITH has no standard monitor equivalent")
 	case len(q.Select) != 1:
 		return nil, cannot("%d SELECT items; a monitor evaluates one value", len(q.Select))
 	}
@@ -40,7 +40,7 @@ func (b *builder) standard(q *nrql.Query) (*signal, error) {
 	}
 	ev, ok := b.cat.Event(q.From[0])
 	if !ok {
-		return nil, cannot("event type %q is not in the mapping catalog", q.From[0])
+		return nil, cannotFor(BlockerEventType, q.From[0], "event type %q is not in the mapping catalog", q.From[0])
 	}
 	switch ev.Kind {
 	case mapping.KindAPM, mapping.KindInfra:
@@ -105,13 +105,13 @@ func isTrue(e nrql.Expr) bool {
 func (b *builder) metricTag(ev *mapping.Event, name string) (string, error) {
 	a, ok := ev.Attribute(name)
 	if !ok {
-		return "", cannot("attribute %q of %s is not in the mapping catalog", name, ev.Name)
+		return "", cannotFor(BlockerAttribute, ev.Name+"."+name, "attribute %q of %s is not in the mapping catalog", name, ev.Name)
 	}
 	if a.Unsupported != "" {
-		return "", cannot("attribute %q of %s: %s", name, ev.Name, a.Unsupported)
+		return "", cannotFor(BlockerAttribute, ev.Name+"."+name, "attribute %q of %s: %s", name, ev.Name, a.Unsupported)
 	}
 	if a.Tag == "" {
-		return "", cannot("attribute %q of %s is a measure, not a tag, so it cannot filter or group a metric monitor", name, ev.Name)
+		return "", cannotFor(BlockerAttribute, ev.Name+"."+name, "attribute %q of %s is a measure, not a tag, so it cannot filter or group a metric monitor", name, ev.Name)
 	}
 	if a.Warn != "" {
 		b.warn("%s", a.Warn)
@@ -143,9 +143,9 @@ func (b *builder) whereTerms(e nrql.Expr, ev *mapping.Event) (terms []scopeTerm,
 	for _, t := range flattenAnd(e) {
 		switch x := t.(type) {
 		case *nrql.Logical:
-			return nil, false, cannot("OR in WHERE has no tag-scope equivalent")
+			return nil, false, cannotFor(BlockerNRQLClause, "OR in WHERE", "OR in WHERE has no tag-scope equivalent")
 		case *nrql.Not:
-			return nil, false, cannot("NOT in WHERE has no tag-scope equivalent")
+			return nil, false, cannotFor(BlockerNRQLClause, "NOT in WHERE", "NOT in WHERE has no tag-scope equivalent")
 		case *nrql.Is:
 			id, ok := x.X.(*nrql.Ident)
 			if ok && isErrorAttr(ev, id.Name) {
@@ -319,7 +319,7 @@ func (b *builder) facetTags(q *nrql.Query, ev *mapping.Event) ([]string, error) 
 	for _, f := range q.Facet {
 		id, ok := f.Expr.(*nrql.Ident)
 		if !ok {
-			return nil, cannot("FACET %s is not a plain attribute", nrql.ExprString(f.Expr))
+			return nil, cannotFor(BlockerNRQLClause, "FACET on an expression", "FACET %s is not a plain attribute", nrql.ExprString(f.Expr))
 		}
 		tag, err := b.metricTag(ev, id.Name)
 		if err != nil {
@@ -348,7 +348,7 @@ func (b *builder) metricSignal(q *nrql.Query, ev *mapping.Event) (*signal, error
 	}
 	call, ok := q.Select[0].Expr.(*nrql.Call)
 	if !ok {
-		return nil, cannot("SELECT %s is not a single aggregation function", nrql.ExprString(q.Select[0].Expr))
+		return nil, cannotFor(BlockerNRQLClause, "SELECT is not a single aggregation function", "SELECT %s is not a single aggregation function", nrql.ExprString(q.Select[0].Expr))
 	}
 	return b.metricAgg(call, ev, terms, errFlag, group)
 }
@@ -356,10 +356,10 @@ func (b *builder) metricSignal(q *nrql.Query, ev *mapping.Event) (*signal, error
 func (b *builder) metricAgg(call *nrql.Call, ev *mapping.Event, terms []scopeTerm, errFlag bool, group []string) (*signal, error) {
 	agg, ok := b.cat.Aggregation(call.Name)
 	if !ok {
-		return nil, cannot("function %s() is not in the mapping catalog", call.Name)
+		return nil, cannotFor(BlockerFunction, call.Name, "function %s() is not in the mapping catalog", call.Name)
 	}
 	if !agg.Supports(ev.Kind) {
-		return nil, cannot("function %s() is not supported for %s data", call.Name, ev.Kind)
+		return nil, cannotFor(BlockerFunction, call.Name, "function %s() is not supported for %s data", call.Name, ev.Kind)
 	}
 	switch agg.Form {
 	case mapping.FormUnsupported:
@@ -634,13 +634,13 @@ func (b *builder) infraAgg(call *nrql.Call, agg *mapping.Aggregation, ev *mappin
 	}
 	attr, ok := ev.Attribute(id.Name)
 	if !ok {
-		return nil, cannot("attribute %q of %s is not in the mapping catalog", id.Name, ev.Name)
+		return nil, cannotFor(BlockerAttribute, ev.Name+"."+id.Name, "attribute %q of %s is not in the mapping catalog", id.Name, ev.Name)
 	}
 	if attr.Unsupported != "" {
-		return nil, cannot("attribute %q of %s: %s", id.Name, ev.Name, attr.Unsupported)
+		return nil, cannotFor(BlockerAttribute, ev.Name+"."+id.Name, "attribute %q of %s: %s", id.Name, ev.Name, attr.Unsupported)
 	}
 	if !attr.IsMeasure() {
-		return nil, cannot("attribute %q of %s is a tag, not a measure", id.Name, ev.Name)
+		return nil, cannotFor(BlockerAttribute, ev.Name+"."+id.Name, "attribute %q of %s is a tag, not a measure", id.Name, ev.Name)
 	}
 	if ops := attr.Operands(); len(ops) > 0 {
 		return b.multiMetricAgg(call, agg, id.Name, attr, ops, scope, gs)

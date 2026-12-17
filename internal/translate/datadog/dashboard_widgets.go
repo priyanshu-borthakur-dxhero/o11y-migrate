@@ -197,6 +197,7 @@ func (t *dashTranslator) widget(pi, wi int, w model.Widget) WidgetResult {
 		reasons = append(reasons, widgetWording.Replace(c.restoreText(r)))
 	}
 	res.Reasons = append(reasons, layoutNotes...)
+	res.Blockers = c.b.res.Blockers
 	switch {
 	case c.b.res.Status == StatusManual:
 		res.Status = StatusManual
@@ -279,8 +280,10 @@ func (t *dashTranslator) build(c *wctx, w model.Widget) (map[string]any, string)
 	case "viz.markdown":
 		def = t.markdown(c, w, cfg)
 	case "viz.json":
+		b.block(BlockerVisualization, "viz.json")
 		b.manual("JSON widgets show raw event attributes (SELECT *); Datadog has no JSON widget. Use the Log Explorer / a list widget on the event instead")
 	case "viz.funnel":
+		b.block(BlockerVisualization, "viz.funnel")
 		b.manual("funnel() widgets need Datadog funnel steps defined as facet:value pairs on RUM or Product Analytics; the NRQL steps use WHERE conditions (LIKE) that cannot be converted automatically")
 	case "viz.bullet":
 		def, ddsql = t.approximate(c, w, "viz.billboard", cfg,
@@ -289,10 +292,12 @@ func (t *dashTranslator) build(c *wctx, w model.Widget) (map[string]any, string)
 		def, ddsql = t.approximate(c, w, "viz.stacked-bar", cfg,
 			"a 100% stacked bar has no Datadog widget; it is shown as stacked bars with absolute values, not normalised to 100%")
 	case "viz.scatter":
+		b.block(BlockerVisualization, "viz.scatter")
 		b.manual("visualization %s has no Datadog widget mapping", w.Visualization)
 	case "viz.line", "viz.area", "viz.bar", "viz.stacked-bar", "viz.billboard", "viz.table", "viz.pie", "viz.histogram", "viz.heatmap", "viz.log-table", "logger.log-table-widget":
 		def, ddsql = t.queryWidget(c, w, viz, cfg)
 	default:
+		b.block(BlockerVisualization, w.Visualization)
 		b.manual("visualization %q has no Datadog widget mapping", w.Visualization)
 	}
 	if def != nil || ddsql != "" {
@@ -336,6 +341,7 @@ func (t *dashTranslator) markdown(c *wctx, w model.Widget, cfg rawCfg) map[strin
 func (t *dashTranslator) queryWidget(c *wctx, w model.Widget, viz string, cfg rawCfg) (map[string]any, string) {
 	b := c.b
 	if len(w.Queries) == 0 {
+		b.block(BlockerNoQuery, "")
 		b.manual("the widget has no NRQL query")
 		return nil, ""
 	}
@@ -345,8 +351,10 @@ func (t *dashTranslator) queryWidget(c *wctx, w model.Widget, viz string, cfg ra
 		if err != nil {
 			var u *nrql.UnsupportedError
 			if errors.As(err, &u) {
+				b.block(BlockerNRQLUnmodeled, u.Construct)
 				b.manual("NRQL uses a construct this tool does not model (%s): %s", u.Construct, u.Reason)
 			} else {
+				b.block(BlockerNRQLParse, "")
 				b.manual("NRQL does not parse: %v", err)
 			}
 			return nil, ""
@@ -355,9 +363,11 @@ func (t *dashTranslator) queryWidget(c *wctx, w model.Widget, viz string, cfg ra
 			vr, ok := t.vars[v]
 			switch {
 			case !ok:
+				b.block(BlockerVariable, "variable not defined on the dashboard")
 				b.manual("the query uses variable %s, which is not defined on the dashboard", varLabel(v))
 				return nil, ""
 			case vr.Variable == nil:
+				b.block(BlockerVariable, "variable of type "+vr.Source.Type+" could not be migrated")
 				b.manual("the query uses variable %s, which could not be migrated (see the variable's reasons)", varLabel(v))
 				return nil, ""
 			}
@@ -414,6 +424,7 @@ func (t *dashTranslator) fallback(c *wctx, w model.Widget, orig []*nrql.Query, c
 		b.manual("%s", c.restoreText(cerr.Error()))
 		return nil, ""
 	}
+	blocker := cm
 	why := c.restoreText(cm.why)
 	b.res.Reasons = b.res.Reasons[:snap]
 	b.warned = false
@@ -421,6 +432,7 @@ func (t *dashTranslator) fallback(c *wctx, w model.Widget, orig []*nrql.Query, c
 	for i, q := range orig {
 		sql, err := c.ddsqlDraft(q, w.Queries[i].NRQL)
 		if err != nil {
+			b.blockErr(blocker)
 			b.manual("no standard Datadog widget form (%s) and no DDSQL draft either (%v)", why, err)
 			return nil, ""
 		}
@@ -554,6 +566,7 @@ func (t *dashTranslator) assemble(c *wctx, viz string, orig []*nrql.Query, start
 	case "viz.pie":
 		return c.scalar("sunburst", orig, starts, cfg)
 	}
+	c.b.block(BlockerVisualization, viz)
 	c.b.manual("visualization %s has no Datadog widget mapping", viz)
 	return nil
 }
@@ -844,7 +857,7 @@ func (c *wctx) histogram(q *nrql.Query, viz string) (func() map[string]any, erro
 	}
 	ev, ok := c.cat.Event(q.From[0])
 	if !ok || ev.Kind != mapping.KindAPM {
-		return nil, cannot("histogram() is only translated for APM trace metrics (the Datadog distribution of the trace duration), not for %s", q.From[0])
+		return nil, cannotFor(BlockerFunction, "histogram() outside APM data", "histogram() is only translated for APM trace metrics (the Datadog distribution of the trace duration), not for %s", q.From[0])
 	}
 	ceiling, buckets := 1000.0, 40
 	if len(call.Args) > 1 {

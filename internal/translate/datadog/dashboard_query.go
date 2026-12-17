@@ -215,10 +215,10 @@ func and(a, b nrql.Expr) nrql.Expr {
 // the first series of item i.
 func (c *wctx) compileSelects(q *nrql.Query) (starts []int, err error) {
 	if q.FromSubquery != nil || len(q.Joins) > 0 {
-		return nil, cannot("FROM (subquery) / JOIN has no standard dashboard query form")
+		return nil, cannotFor(BlockerNRQLClause, "FROM subquery / JOIN", "FROM (subquery) / JOIN has no standard dashboard query form")
 	}
 	if len(q.From) != 1 {
-		return nil, cannot("querying several event types (%s) at once", strings.Join(q.From, ", "))
+		return nil, cannotFor(BlockerNRQLClause, "several event types in FROM", "querying several event types (%s) at once", strings.Join(q.From, ", "))
 	}
 	for _, it := range q.Select {
 		starts = append(starts, len(c.series))
@@ -245,7 +245,7 @@ func (c *wctx) compileItem(q *nrql.Query, it nrql.SelectItem) ([]series, error) 
 		}
 		return []series{{Formula: f, Alias: it.Alias}}, nil
 	}
-	return nil, cannot("SELECT %s is not an aggregation function", nrql.ExprString(it.Expr))
+	return nil, cannotFor(BlockerNRQLClause, "SELECT is not a single aggregation function", "SELECT %s is not an aggregation function", nrql.ExprString(it.Expr))
 }
 
 func (c *wctx) compileValue(q *nrql.Query, e nrql.Expr) (string, error) {

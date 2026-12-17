@@ -121,6 +121,18 @@ defaults:
   # Evaluation windows Datadog metric monitors accept (minutes). Anything else
   # is rounded up to the next value and a note is added.
   allowed_window_minutes: [1, 5, 10, 15, 30, 60, 120, 240, 1440, 2880, 10080]
+  # `migrate assess` effort estimate. These are REVIEW-TIME weights: the minutes a
+  # consultant is assumed to spend per item (check the result in Datadog, finish
+  # the manual work), by translation status. They are not tool run time and they
+  # do not change any translation. auto_ddsql is a DDSQL draft that a human adds
+  # to Datadog by hand. Override in the file passed with --mapping, for example
+  #   defaults: {assessment: {minutes: {manual: 60}}}
+  assessment:
+    minutes:
+      auto: 2
+      auto_warn: 10
+      auto_ddsql: 20
+      manual: 45
 
 apm:
   default_operation: servlet.request

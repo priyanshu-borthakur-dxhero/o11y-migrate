@@ -26,14 +26,14 @@ func (b *builder) searchField(ev *mapping.Event, name string) (field string, att
 	a, ok := ev.Attribute(name)
 	if ok {
 		if a.Unsupported != "" {
-			return "", nil, cannot("attribute %q of %s: %s", name, ev.Name, a.Unsupported)
+			return "", nil, cannotFor(BlockerAttribute, ev.Name+"."+name, "attribute %q of %s: %s", name, ev.Name, a.Unsupported)
 		}
 		f := a.Tag
 		if f == "" {
 			f = a.Metric
 		}
 		if f == "" {
-			return "", nil, cannot("attribute %q of %s has no Datadog field in the catalog", name, ev.Name)
+			return "", nil, cannotFor(BlockerAttribute, ev.Name+"."+name, "attribute %q of %s has no Datadog field in the catalog", name, ev.Name)
 		}
 		return f, a, nil
 	}
@@ -41,7 +41,7 @@ func (b *builder) searchField(ev *mapping.Event, name string) (field string, att
 		b.warn("attribute %q of %s is not in the catalog; passed through as %s%s (verify the facet exists)", name, ev.Name, ev.PassthroughPrefix, name)
 		return ev.PassthroughPrefix + name, nil, nil
 	}
-	return "", nil, cannot("attribute %q of %s is not in the mapping catalog", name, ev.Name)
+	return "", nil, cannotFor(BlockerAttribute, ev.Name+"."+name, "attribute %q of %s is not in the mapping catalog", name, ev.Name)
 }
 
 func quoteSearch(v string) string {
@@ -209,7 +209,7 @@ func (b *builder) searchSignal(q *nrql.Query, ev *mapping.Event) (*signal, error
 	for _, f := range q.Facet {
 		id, ok := f.Expr.(*nrql.Ident)
 		if !ok {
-			return nil, cannot("FACET %s is not a plain attribute", nrql.ExprString(f.Expr))
+			return nil, cannotFor(BlockerNRQLClause, "FACET on an expression", "FACET %s is not a plain attribute", nrql.ExprString(f.Expr))
 		}
 		field, _, err := b.searchField(ev, id.Name)
 		if err != nil {
@@ -219,7 +219,7 @@ func (b *builder) searchSignal(q *nrql.Query, ev *mapping.Event) (*signal, error
 	}
 	call, ok := q.Select[0].Expr.(*nrql.Call)
 	if !ok {
-		return nil, cannot("SELECT %s is not a single aggregation function", nrql.ExprString(q.Select[0].Expr))
+		return nil, cannotFor(BlockerNRQLClause, "SELECT is not a single aggregation function", "SELECT %s is not a single aggregation function", nrql.ExprString(q.Select[0].Expr))
 	}
 	sig := &signal{
 		groupBy: group, source: string(ev.Kind), index: b.cat.Defaults.LogsIndex,
@@ -243,10 +243,10 @@ func (b *builder) searchSignal(q *nrql.Query, ev *mapping.Event) (*signal, error
 func (b *builder) searchAgg(call *nrql.Call, ev *mapping.Event, sig *signal, conds *[]string) error {
 	agg, ok := b.cat.Aggregation(call.Name)
 	if !ok {
-		return cannot("function %s() is not in the mapping catalog", call.Name)
+		return cannotFor(BlockerFunction, call.Name, "function %s() is not in the mapping catalog", call.Name)
 	}
 	if !agg.Supports(ev.Kind) {
-		return cannot("function %s() is not supported for %s data", call.Name, ev.Kind)
+		return cannotFor(BlockerFunction, call.Name, "function %s() is not supported for %s data", call.Name, ev.Kind)
 	}
 	switch agg.Form {
 	case mapping.FormUnsupported:

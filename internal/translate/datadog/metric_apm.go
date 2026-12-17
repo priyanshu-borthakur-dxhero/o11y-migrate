@@ -102,14 +102,14 @@ func (b *builder) normalizeMetricQuery(q *nrql.Query) (*nrql.Query, error) {
 		event = eventHTTPClient
 		sel = &nrql.Call{Name: "average", Args: []nrql.Expr{&nrql.Ident{Name: "duration"}}}
 	case metric == nrMetricTxnDuration || metric == nrMetricErrorCount:
-		return nil, cannot("function %s() of metric %q is not mapped", call.Name, metric)
+		return nil, cannotFor(BlockerFunction, call.Name+"() of a Metric", "function %s() of metric %q is not mapped", call.Name, metric)
 	default:
-		return nil, cannot("metric %q is not mapped", metric)
+		return nil, cannotFor(BlockerMetric, metric, "metric %q is not mapped", metric)
 	}
 
 	ev, ok := b.cat.Event(event)
 	if !ok {
-		return nil, cannot("event type %q is not in the mapping catalog", event)
+		return nil, cannotFor(BlockerEventType, event, "event type %q is not in the mapping catalog", event)
 	}
 
 	// WHERE: drop transactionType = 'Web', refuse any other transactionType test.

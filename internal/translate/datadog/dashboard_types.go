@@ -54,6 +54,8 @@ type WidgetResult struct {
 
 	Status  Status   `json:"status"`
 	Reasons []string `json:"reasons"`
+	// Blockers are the structured causes of a manual status (see Blocker).
+	Blockers []Blocker `json:"blockers,omitempty"`
 
 	// DDID is the stable Datadog widget id (derived from the New Relic ids).
 	DDID   int64  `json:"ddId"`

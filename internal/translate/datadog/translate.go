@@ -253,10 +253,12 @@ func (b *builder) translate() {
 		typ = "STATIC"
 	}
 	if typ == "OUTLIER" {
+		b.block(BlockerConditionType, "OUTLIER")
 		b.manual("OUTLIER conditions compare a group against its peers; Datadog outlier monitors need a hand-built group-by query (NRQL: %s)", rule.NRQL)
 		return
 	}
 	if typ != "STATIC" && typ != "BASELINE" {
+		b.block(BlockerConditionType, rule.Type)
 		b.manual("unknown condition type %q", rule.Type)
 		return
 	}
@@ -269,8 +271,10 @@ func (b *builder) translate() {
 	if err != nil {
 		var u *nrql.UnsupportedError
 		if errors.As(err, &u) {
+			b.block(BlockerNRQLUnmodeled, u.Construct)
 			b.manual("NRQL uses a construct this tool does not model (%s): %s", u.Construct, u.Reason)
 		} else {
+			b.block(BlockerNRQLParse, "")
 			b.manual("NRQL does not parse: %v", err)
 		}
 		return
@@ -307,7 +311,7 @@ func (b *builder) translate() {
 			return
 		}
 		b.occurrenceNote(crit, w)
-		b.ddsqlFallback(q, crit, warn, w, cm.why)
+		b.ddsqlFallback(q, crit, warn, w, cm)
 		return
 	}
 	b.applyStatic(sig, crit, warn, w)
@@ -489,10 +493,12 @@ func (b *builder) warningTerm(sig *signal, crit, warn *model.Threshold, cmp stri
 func (b *builder) baseline(q *nrql.Query, crit, warn *model.Threshold, w window) {
 	sig, err := b.standard(q)
 	if err != nil {
+		b.blockErr(err)
 		b.manual("BASELINE condition: the NRQL has no standard metric form (%v) and DDSQL alerts cannot do anomaly detection", err)
 		return
 	}
 	if sig.monType != "query alert" || sig.anomalyBody == "" {
+		b.block(BlockerConditionType, baselineBlockerName(sig))
 		b.manual("BASELINE condition on %s: Datadog anomalies() needs a single metric query; log and RUM monitors have no anomaly mode. "+
 			"Create a log-based / RUM-based custom metric for this query and put an anomaly monitor on it (NRQL: %s)", sigKindName(sig), b.rule.NRQL)
 		return
@@ -540,6 +546,17 @@ func (b *builder) baseline(q *nrql.Query, crit, warn *model.Threshold, w window)
 	if crit.Operator != "" && !strings.EqualFold(crit.Operator, "ABOVE") {
 		b.note("baseline term operator %s ignored; direction=%s comes from baseline_direction", crit.Operator, dir)
 	}
+}
+
+// baselineBlockerName names the unsupported BASELINE form for reports.
+func baselineBlockerName(s *signal) string {
+	switch s.monType {
+	case "log alert":
+		return "BASELINE on log data"
+	case "rum alert":
+		return "BASELINE on browser (RUM) data"
+	}
+	return "BASELINE without a single metric query"
 }
 
 func sigKindName(s *signal) string {

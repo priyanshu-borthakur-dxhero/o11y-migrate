@@ -48,6 +48,30 @@ const (
 	PrefixManual = "manual: "
 )
 
+// Blocker is the structured cause of a manual item, recorded next to the
+// reason text so reports can group items by what blocks them ("event type
+// Transaction is not in the catalog") without parsing prose. Reason strings
+// and statuses are unaffected.
+type Blocker struct {
+	Kind string `json:"kind"`           // one of the Blocker* kinds
+	Name string `json:"name,omitempty"` // the event type, attribute, function, ... that blocks
+}
+
+// Blocker kinds.
+const (
+	BlockerEventType     = "event_type"     // event type not in the mapping catalog (Name: the event type)
+	BlockerAttribute     = "attribute"      // attribute not mapped or unsupported (Name: Event.attribute)
+	BlockerFunction      = "function"       // NRQL function not in the catalog or not supported for the event (Name: function)
+	BlockerMetric        = "metric"         // custom Metric name not mapped (Name: metric)
+	BlockerNRQLClause    = "nrql_clause"    // NRQL clause or form with no Datadog equivalent (Name: what)
+	BlockerNRQLUnmodeled = "nrql_unmodeled" // valid NRQL the parser deliberately does not model (Name: construct)
+	BlockerNRQLParse     = "nrql_parse"     // NRQL does not parse
+	BlockerConditionType = "condition_type" // unsupported alert condition type (Name: type)
+	BlockerVisualization = "visualization"  // widget type with no Datadog widget (Name: viz id)
+	BlockerVariable      = "variable"       // dashboard variable that could not be migrated (Name: variable)
+	BlockerNoQuery       = "no_query"       // widget without an NRQL query
+)
+
 // Thresholds are the Datadog monitor thresholds (options.thresholds).
 type Thresholds struct {
 	Critical         *float64 `json:"critical,omitempty"`
@@ -106,6 +130,9 @@ type Result struct {
 
 	Status  Status   `json:"status"`
 	Reasons []string `json:"reasons"`
+	// Blockers are the structured causes behind a manual status, alongside the
+	// reason text (see Blocker). Empty when the cause is not classified.
+	Blockers []Blocker `json:"blockers,omitempty"`
 
 	// Monitor is always filled with what could be derived. It is a deployable
 	// monitor only when Status is auto or auto_warn and Monitor.Query is not

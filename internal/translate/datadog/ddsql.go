@@ -358,10 +358,12 @@ func (g *sqlGen) query(q *nrql.Query) (string, error) {
 }
 
 // ddsqlFallback tries to draft DDSQL after the standard path said why not.
-func (b *builder) ddsqlFallback(q *nrql.Query, crit, warn *model.Threshold, w window, why string) {
+func (b *builder) ddsqlFallback(q *nrql.Query, crit, warn *model.Threshold, w window, cm *cannotMap) {
+	why := cm.why
 	g := &sqlGen{b: b, cols: map[string]*ddCol{}}
 	sql, err := g.query(q)
 	if err != nil {
+		b.blockErr(cm)
 		b.manual("no standard Datadog monitor form (%s) and no DDSQL draft either (%v)", why, err)
 		return
 	}
